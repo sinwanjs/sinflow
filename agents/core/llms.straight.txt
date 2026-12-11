@@ -1,0 +1,32 @@
+# sinflow/core — straight
+
+> Source: src/core/straight.ts · Import: sinflow/core (also sinflow) · Types: dist/core/straight.d.ts
+
+## Purpose
+
+The SVG path for a straight edge.
+
+## API
+
+- `getStraightPath(params: GetStraightPathParams): EdgePathResult` (public): `M<source> L<target>`, with the label at the midpoint and offsets of half the distance on each axis.
+- `GetStraightPathParams` (public): `sourceX`, `sourceY`, `targetX`, `targetY`.
+
+## How it works
+
+One line command; the label comes from `getEdgeCenter`. Handle sides do not matter, so there are no `sourcePosition`/`targetPosition` params.
+
+## Examples
+
+```ts
+import { getStraightPath } from "sinflow/core";
+
+console.log(getStraightPath({ sourceX: 0, sourceY: 0, targetX: 100, targetY: 50 }).join(" | ")); // M0,0 L100,50 | 50 | 25 | 50 | 25
+```
+
+## Pitfalls
+
+- A straight edge between side handles crosses its nodes when the target is behind the source; use a step or bezier path there.
+
+## Related
+
+- [edge-center](llms.edge-center.txt), [bezier](llms.bezier.txt), [smooth-step](llms.smooth-step.txt)

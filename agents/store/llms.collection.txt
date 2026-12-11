@@ -1,0 +1,52 @@
+# sinflow — store/collection
+
+> Source: src/store/collection.ts · Import: internal (not exported) · Types: dist/store/collection.d.ts
+
+## Purpose
+
+The keyed list behind the store's nodes and edges: each item in its own signal, inside an entry object that stays the same while the item exists.
+
+## API
+
+- `createCollection(initial, kind)` (internal; called by `createFlowStore`): returns a `Collection<T>`. `kind` names items in errors.
+- `Collection<T>` (internal): `entries()` (tracked: membership and order), `values()` (tracked: everything), `peekValues()`, `get(id)` (tracked: membership), `peek(id)`, `reconcile(next)`.
+- `Entry<T>` (internal): `{ id, value: Signal<T> }`.
+
+## How it works
+
+`reconcile(next)` checks ids are unique first (throws `sinflow: duplicate node id "…"` without changing anything), drops entries of missing ids, reuses entries of kept ids and writes their signal (a no-op for the same object, since signals compare with `Object.is`), and creates entries for new ids. The entry list signal is written only when membership or order changed. So a list rendered with `<For each={entries} by={(entry) => entry.id}>` keeps its rows while items change, and changing one item re-runs only what read that item. `values()` is a `computed` over every entry.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useSinFlow, useStoreApi } from "sinflow";
+
+const Probe = cc(() => {
+  const store = useStoreApi();
+  const flow = useSinFlow();
+  const before = store.internalNode("a");
+  flow.updateNode("a", { position: { x: 10, y: 0 } });
+  console.log(store.internalNode("a") === before, before?.node().position.x); // true 10
+  return <p />;
+});
+
+mount(
+  cc(() => (
+    <SinFlowProvider defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}>
+      <Probe />
+    </SinFlowProvider>
+  )),
+  document.body,
+);
+```
+
+## Pitfalls
+
+- Duplicate ids throw: React Flow only warns and renders one of them. Generate unique ids.
+- An item whose `id` changes is a different item: its entry is dropped and a new one created (its row remounts).
+
+## Related
+
+- [flow-store](llms.flow-store.txt)

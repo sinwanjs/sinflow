@@ -1,0 +1,42 @@
+# sinflow/types — index
+
+> Source: src/types/index.ts · Import: sinflow/types · Types: dist/types/index.d.ts
+
+## Purpose
+
+The type model, importable without loading components: geometry, nodes, edges and changes. The main entry `sinflow` re-exports all of it.
+
+## API
+
+| Export | Doc |
+| --- | --- |
+| `Position` (value and type), types `XYPosition`, `Dimensions`, `Rect`, `Viewport`, `CoordinateExtent`, `SnapGrid`, `NodeOrigin` | llms.geometry.txt |
+| types `Node`, `NodeData`, `NodeHandle`, `Handle`, `HandleType` | llms.nodes.txt |
+| `MarkerType`, `ConnectionLineType` (values and types), types `Edge`, `EdgeData`, `Connection`, `EdgeMarker`, `EdgePathResult` | llms.edges.txt |
+| types `NodeChange`, `NodeAddChange`, `NodeRemoveChange`, `NodeReplaceChange`, `NodeSelectionChange`, `NodePositionChange`, `NodeDimensionChange`, `EdgeChange`, `EdgeAddChange`, `EdgeRemoveChange`, `EdgeReplaceChange`, `EdgeSelectionChange` | llms.changes.txt |
+| `ConnectionMode`, `PanOnScrollMode`, `SelectionMode` (values and types), types `KeyCode`, `ConnectionState`, `NoConnection`, `ConnectionInProgress`, `HandleConnection`, `NodeConnection`, `IsValidConnection`, `OnConnect`, `OnConnectStart`, `OnConnectStartParams`, `OnConnectEnd`, `OnReconnect`, `OnBeforeDelete`, `OnDelete`, `OnNodesDelete`, `OnEdgesDelete`, `OnMove`, `OnNodeDrag`, `NodeMouseHandler`, `EdgeMouseHandler`, `SelectionDragHandler`, `OnSelectionChangeFunc` | llms.interaction.txt |
+| types `ColorMode`, `ColorModeClass`, `ZIndexMode` | llms.display.txt |
+| types `AriaLabelConfig`, `AriaLiveMessageParams`, `ArrowDirection`, `DomAttributes` | llms.a11y.txt |
+| `BackgroundVariant` (value and type), types `PanelPosition`, `MiniMapNodeProps` | llms.plugins.txt |
+| `ResizeControlVariant` (value and type), types `Align`, `ResizeParams`, `ResizeParamsWithDirection`, `ControlPosition`, `ControlLinePosition`, `ResizeControlDirection`, `ShouldResize`, `OnResizeStart`, `OnResize`, `OnResizeEnd` | llms.overlays.txt |
+| types `Accessor`, `Updater`, `InternalNode`, `OnNodesChange`, `OnEdgesChange`, `DefaultEdgeOptions`, `FitViewOptions`, `DeleteElements`, `DeleteElementsParams`, `DeleteElementsResult`, `SinFlowJsonObject`, `SinFlowInstance` | llms.store.txt |
+
+## How it works
+
+Bundled as its own entry (`dist/types/index.js`). At runtime it holds only the constant objects (`Position`, `MarkerType`, `ConnectionLineType`, `ConnectionMode`, `PanOnScrollMode`, `SelectionMode`, `BackgroundVariant`, `ResizeControlVariant`); everything else is erased. `build.ts` checks that its output has no `sinwan` import.
+
+## Examples
+
+```ts
+import * as types from "sinflow/types";
+
+console.log(Object.keys(types).sort().join(" ")); // BackgroundVariant ConnectionLineType ConnectionMode MarkerType PanOnScrollMode Position ResizeControlVariant SelectionMode
+```
+
+## Pitfalls
+
+- Use `import type` for the types: they have no runtime value, and `verbatimModuleSyntax` rejects a value import of a type.
+
+## Related
+
+- [../llms.index.txt](../llms.index.txt), [../core/llms.index.txt](../core/llms.index.txt)

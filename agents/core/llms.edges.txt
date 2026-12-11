@@ -1,0 +1,43 @@
+# sinflow/core — edges
+
+> Source: src/core/edges.ts · Import: sinflow/core (also sinflow) · Types: dist/core/edges.d.ts
+
+## Purpose
+
+Add an edge or a new connection to an edge list without duplicates, and move an existing edge to new ends.
+
+## API
+
+- `addEdge(edge, edges)` (public): returns `E[]` with `edge` appended. With a `Connection` instead of an edge, returns `Array<E | Edge>`, and the new edge gets the id from `getEdgeId`. Returns an unchanged copy when an edge with the same source, target and handles exists, or when `source` or `target` is empty.
+- `reconnectEdge(oldEdge, newConnection, edges, options?)` (public): returns `E[]` where the edge with `oldEdge.id` takes the new ends and handles, in the same place. `options.shouldReplaceId` (default `true`) gives it the id of its new ends. Unchanged copy when the edge is missing or an end is empty.
+- `ReconnectEdgeOptions` (public): `{ shouldReplaceId?: boolean }`.
+- `getEdgeId(ends)` (internal; used by `addEdge` and `reconnectEdge`): `sinflow__<source><sourceHandle>-<target><targetHandle>`, a missing handle written as nothing.
+- `EdgeEnds` (internal): `Pick<Edge, "source" | "target" | "sourceHandle" | "targetHandle">`.
+
+## How it works
+
+Both functions are pure: they return a new array and never change the input. Handles compare with `null` and missing as equal. `addEdge` keeps an edge object you pass as is (it is not copied).
+
+## Examples
+
+```ts
+import { addEdge, reconnectEdge, type Edge } from "sinflow";
+
+let edges: Edge[] = [{ id: "a-b", source: "a", target: "b" }];
+edges = addEdge({ source: "b", target: "c", sourceHandle: null, targetHandle: null }, edges);
+edges = addEdge({ source: "b", target: "c", sourceHandle: null, targetHandle: null }, edges);
+console.log(edges.map((edge) => edge.id).join(", ")); // a-b, sinflow__b-c
+
+edges = reconnectEdge({ id: "a-b" }, { source: "a", target: "c", sourceHandle: null, targetHandle: null }, edges);
+console.log(edges.map((edge) => edge.id).join(", ")); // sinflow__a-c, sinflow__b-c
+```
+
+## Pitfalls
+
+- Adding a `Connection` to typed edges returns `Array<E | Edge>`: the new edge has no `type` or `data`. To keep `E[]`, build the edge yourself (`addEdge({ ...connection, id, type: "link", data }, edges)`).
+- Duplicates are detected by ends and handles, not by id: two edges with different ids between the same handles are not both added.
+
+## Related
+
+- [../types/llms.edges.txt](../types/llms.edges.txt): `Edge`, `Connection`
+- [changes](llms.changes.txt): `applyEdgeChanges`

@@ -1,0 +1,47 @@
+# sinflow/core — bezier
+
+> Source: src/core/bezier.ts · Import: sinflow/core (also sinflow) · Types: dist/core/bezier.d.ts
+
+## Purpose
+
+SVG paths for curved edges: `getBezierPath` (the default edge) and `getSimpleBezierPath`.
+
+## API
+
+- `getBezierPath(params: GetBezierPathParams): EdgePathResult` (public): a cubic bezier that leaves the source and enters the target along their sides. Defaults: `sourcePosition: "bottom"`, `targetPosition: "top"`, `curvature: 0.25`.
+- `getSimpleBezierPath(params: GetSimpleBezierPathParams): EdgePathResult` (public): a cubic bezier with both control points halfway between the ends on each handle's axis.
+- `GetBezierPathParams` (public): `sourceX`, `sourceY`, `targetX`, `targetY`, optional `sourcePosition`, `targetPosition`, `curvature`.
+- `GetSimpleBezierPathParams` (public): the same without `curvature`.
+
+## How it works
+
+Each control point sits on its handle's axis. For `getBezierPath`, the distance from the handle is half the gap to the other end when the other end lies in front of the side; when it lies behind, the control swings out by `curvature * 25 * sqrt(gap)`, so the curve loops around instead of cutting through the node. The label is the curve's point at t = 0.5: `0.125 * source + 0.375 * control1 + 0.375 * control2 + 0.125 * target`. `offsetX`/`offsetY` are the label's distances from the source.
+
+## Examples
+
+```ts
+import { getBezierPath, getSimpleBezierPath, Position } from "sinflow";
+
+const [path, labelX, labelY] = getBezierPath({ sourceX: 0, sourceY: 0, targetX: 100, targetY: 200 });
+console.log(path, labelX, labelY); // M0,0 C0,100 100,100 100,200 50 100
+
+const [simple] = getSimpleBezierPath({
+  sourceX: 0,
+  sourceY: 0,
+  sourcePosition: Position.Right,
+  targetX: 100,
+  targetY: 50,
+  targetPosition: Position.Left,
+});
+console.log(simple); // M0,0 C50,0 50,50 100,50
+```
+
+## Pitfalls
+
+- Pass the handle sides: with the defaults, an edge between side handles (right to left) is drawn as if it left downward and entered from above.
+- The result is a tuple: destructure `[path, labelX, labelY]`, do not read `.path`.
+
+## Related
+
+- [straight](llms.straight.txt), [smooth-step](llms.smooth-step.txt)
+- [../types/llms.edges.txt](../types/llms.edges.txt): `EdgePathResult`, `ConnectionLineType`

@@ -1,0 +1,39 @@
+# sinflow — hooks/use-state
+
+> Source: src/hooks/use-state.ts · Import: sinflow · Types: dist/hooks/use-state.d.ts
+
+## Purpose
+
+Keep a controlled flow's nodes and edges in the app: a signal, a setter, and a change handler that applies what the flow reports.
+
+## API
+
+- `useNodesState<N>(initial)` (public): returns `UseNodesStateResult<N>`: `[nodes: Signal<N[]>, setNodes(update), onNodesChange]`.
+- `useEdgesState<E>(initial)` (public): returns `UseEdgesStateResult<E>`: `[edges, setEdges, onEdgesChange]`.
+- `UseNodesStateResult<N>`, `UseEdgesStateResult<E>` (public): those tuples.
+
+## How it works
+
+A `signal` holding a copy of `initial`. `setNodes` takes a list or a function of the current list. `onNodesChange` replaces the list with `applyNodeChanges(changes, current)`, which keeps unchanged nodes by identity; when the flow syncs the new list, only the changed nodes' signals fire. They do not need a component setup.
+
+## Examples
+
+```ts
+import { useNodesState } from "sinflow";
+
+const [nodes, setNodes, onNodesChange] = useNodesState([{ id: "a", position: { x: 0, y: 0 }, data: {} }]);
+onNodesChange([{ type: "position", id: "a", position: { x: 40, y: 0 } }]);
+setNodes((current) => [...current, { id: "b", position: { x: 0, y: 80 }, data: {} }]);
+console.log(nodes.value.map((node) => `${node.id}@${node.position.x}`).join(" ")); // a@40 b@0
+```
+
+With the canvas (phase 3): `<SinFlow nodes={nodes.value} onNodesChange={onNodesChange} />`.
+
+## Pitfalls
+
+- Pass `nodes.value`, not `nodes`: a Signal object as a prop is not unwrapped.
+- A controlled flow shows only what `onNodesChange` applies: a handler that drops changes freezes dragging, which is the point of controlling it.
+
+## Related
+
+- [use-store](llms.use-store.txt), [../core/llms.changes.txt](../core/llms.changes.txt)

@@ -1,0 +1,58 @@
+# sinflow — store/instance
+
+> Source: src/store/instance.ts · Import: internal (`useSinFlow()` returns it) · Types: dist/store/instance.d.ts
+
+## Purpose
+
+Builds the `SinFlowInstance` over a store: snapshot reads, element writes through the change path, deletion, saving, and viewport moves.
+
+## API
+
+- `createSinFlowInstance(store)` (internal; called by `useSinFlow`): returns `SinFlowInstance<N, E>` (see ../types/llms.store.txt for the method list).
+
+## How it works
+
+- **Reads** (`getNodes`, `getNode`, `getInternalNode`, `getEdges`, `getEdge`, `getViewport`, `getZoom`, `getNodesBounds`, `viewportInitialized`) run untracked: calling them in an effect does not subscribe it.
+- **Writes** become changes: `addNodes`/`addEdges` → `add` (edges get `defaultEdgeOptions` under their own fields), `updateNode`/`updateEdge` → `replace` with the patch merged in (the id is kept even if the patch has one), `updateNodeData`/`updateEdgeData` → `replace` with the data merged. Unknown ids are ignored. On a controlled flow they reach `onNodesChange`/`onEdgesChange` and show once the app applies them.
+- **deleteElements** removes the requested nodes that are not `deletable: false`, every descendant of them (through `parentId`, whatever their `deletable`), the requested edges that are not `deletable: false`, and every edge touching a removed node. Edges are removed before nodes. With `onBeforeDelete`, nothing is removed until it resolves: `false` cancels, `true` deletes as computed, `{ nodes, edges }` deletes exactly those instead. Then `onNodesDelete`, `onEdgesDelete` (each only when non-empty) and `onDelete` run. It resolves with what was removed.
+- **toObject** copies each node and edge (one level deep) and the viewport.
+- **screenToFlowPosition / flowToScreenPosition** convert between screen pixels (`clientX`/`clientY`) and flow coordinates using the pane element's position and the viewport; without a pane element (not mounted) the pane counts as being at the page origin.
+- **Viewport**: `zoomIn`/`zoomOut` multiply by 1.2 around the pane center; `zoomTo` clamps then anchors at the center; `setCenter(x, y)` puts a flow point at the pane center at the current (or given) zoom; `fitView` frames the visible nodes (or `options.nodes`), `fitBounds` a rectangle, both with `padding` 0.1. They resolve `false` when there is nothing to fit or the pane has no size yet.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useSinFlow, useStoreApi, type Edge, type Node } from "sinflow";
+
+const nodes: Node[] = [
+  { id: "group", position: { x: 0, y: 0 }, data: {}, width: 200, height: 100 },
+  { id: "child", parentId: "group", position: { x: 10, y: 10 }, data: {} },
+  { id: "other", position: { x: 300, y: 0 }, data: {}, width: 100, height: 50 },
+];
+const edges: Edge[] = [{ id: "e", source: "other", target: "child" }];
+
+const Probe = cc(() => {
+  useStoreApi().setPaneSize({ width: 800, height: 400 });
+  const flow = useSinFlow();
+  flow.deleteElements({ nodes: [{ id: "group" }] }).then(async ({ deletedNodes, deletedEdges }) => {
+    console.log(deletedNodes.map((n) => n.id).join(","), deletedEdges.length); // group,child 1
+    console.log(await flow.fitView({ padding: 0 }), flow.getZoom()); // true 2
+  });
+  return <p />;
+});
+
+mount(cc(() => <SinFlowProvider defaultNodes={nodes} defaultEdges={edges}><Probe /></SinFlowProvider>), document.body);
+```
+
+## Pitfalls
+
+- `updateEdgeData` on an edge without `data` merges into an empty object: pass the whole data the first time.
+- Viewport methods need the pane size, which the canvas sets when it mounts; before that `fitView` resolves `false`. Use `fitView` after `viewportInitialized()` (or the `onInit` callback, phase 3).
+
+## Related
+
+- [flow-store](llms.flow-store.txt), [viewport](llms.viewport.txt)
+- [../types/llms.store.txt](../types/llms.store.txt): `SinFlowInstance`
+- [../hooks/llms.use-store.txt](../hooks/llms.use-store.txt): `useSinFlow`

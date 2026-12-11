@@ -1,0 +1,36 @@
+# sinflow/types — display
+
+> Source: src/types/display.ts · Import: sinflow/types (also sinflow) · Types: dist/types/display.d.ts
+
+## Purpose
+
+The types of how a flow looks as a whole: its color mode and how it stacks nodes and edges.
+
+## API
+
+- `ColorModeClass` (public): `"light" | "dark"`, the palette class `SinFlow` puts on its root (`.sinflow.light`, `.sinflow.dark`).
+- `ColorMode` (public): `ColorModeClass | "system"`, the type of `SinFlow`'s `colorMode` prop (default `"light"`). `"system"` follows the browser's `prefers-color-scheme` while the flow is mounted.
+- `ZIndexMode` (public): `"auto" | "basic" | "manual"`, the type of `SinFlow`'s `zIndexMode` (default `"basic"`). `"manual"`: nodes and edges are drawn at their `zIndex`. `"basic"`: selection lifts them by 1000 (`elevateNodesOnSelect`, default true; `elevateEdgesOnSelect`, default false). `"auto"`: as `"basic"`, and a sub flow's children (and the edges inside it) stack above their parent. Exact rules: [../store/llms.z-index.txt](../store/llms.z-index.txt).
+
+## How it works
+
+Types only. The palettes are the `--sinflow-*` CSS variables of `sinflow/style.css`: `.sinflow` defines the light ones and `.sinflow.dark` overrides them, so a theme of your own can target `.sinflow.dark` too.
+
+## Examples
+
+```ts
+import type { ColorMode, ColorModeClass, ZIndexMode } from "sinflow/types";
+
+const modes: ColorMode[] = ["light", "dark", "system"];
+const fixed: ColorModeClass[] = modes.filter((mode): mode is ColorModeClass => mode !== "system");
+const stacking: ZIndexMode = "auto";
+console.log(fixed.join(), stacking); // light,dark auto
+```
+
+## Pitfalls
+
+- `"system"` reads the scheme in the browser after mount: rendered on a server, or before mount, the flow is `light`.
+
+## Related
+
+- [../components/llms.sin-flow.txt](../components/llms.sin-flow.txt), [../components/llms.color-mode.txt](../components/llms.color-mode.txt), [../store/llms.z-index.txt](../store/llms.z-index.txt)

@@ -1,0 +1,48 @@
+# sinflow/types — store
+
+> Source: src/types/store.ts · Import: sinflow/types (also sinflow) · Types: dist/types/store.d.ts
+
+## Purpose
+
+The types of the flow's state and its imperative API: internal nodes, change handlers, fit and delete options, the saved-flow object and `SinFlowInstance`.
+
+## API
+
+- `Accessor<T>` (public): `() => T`, a tracked read.
+- `Updater<T>` (public): a value, or a function from the current value to the new one.
+- `InternalNode<N>` (public): the store's stable view of a node: `id`, `node()` (the current node object), `rect()` (its box in flow coordinates, parents and origin applied) `handles()` (measured handles, else the declared `node.handles`) and `z()` (the z-index it is drawn with: `zIndex`, selection and sub flows per `zIndexMode`, ../store/llms.z-index.txt). All are tracked.
+- `OnNodesChange<N>` / `OnEdgesChange<E>` (public): `(changes) => void`.
+- `DefaultEdgeOptions` (public): edge fields (all but `id`, ends, handles and `selected`) filled into edges added through the store.
+- `FitViewOptions` (public): `padding`, `includeHiddenNodes`, `minZoom`, `maxZoom`, `nodes`.
+- `DeleteElementsParams` (public), `DeleteElementsResult<N, E>` (public), `DeleteElements<N, E>` (public): the `deleteElements` call.
+- `SinFlowJsonObject<N, E>` (public): `{ nodes, edges, viewport }`.
+- `SinFlowInstance<N, E>` (public): the API of `useSinFlow()`: `getNodes`, `getNode`, `getInternalNode`, `setNodes`, `addNodes`, `updateNode`, `updateNodeData`, `getEdges`, `getEdge`, `setEdges`, `addEdges`, `updateEdge`, `updateEdgeData`, `deleteElements`, `toObject`, `getNodesBounds`, `screenToFlowPosition`, `flowToScreenPosition`, `viewportInitialized`, `getViewport`, `setViewport`, `getZoom`, `zoomIn`, `zoomOut`, `zoomTo`, `setCenter`, `fitView`, `fitBounds`.
+
+## How it works
+
+Types only; framework-free, so `sinflow/types` stays importable without Sinwan. `InternalNode` uses plain functions (`Accessor`), not Sinwan signal types. Viewport methods return `Promise<boolean>` (true when applied) so animated transitions can be added later without changing signatures.
+
+## Examples
+
+```ts
+import type { NodeChange, OnNodesChange, SinFlowJsonObject } from "sinflow/types";
+
+const log: string[] = [];
+const onNodesChange: OnNodesChange = (changes: NodeChange[]) => {
+  log.push(...changes.map((change) => change.type));
+};
+onNodesChange([{ type: "remove", id: "a" }]);
+
+const saved: SinFlowJsonObject = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
+console.log(log.join(","), JSON.stringify(saved.viewport)); // remove {"x":0,"y":0,"zoom":1}
+```
+
+## Pitfalls
+
+- `updateNode` and `updateNodeData` merge; React Flow's `{ replace: true }` option does not exist here, because a partial update cannot be typed as a whole node. Replace a node with `setNodes`.
+- `setCenter` keeps the current zoom unless `zoom` is given (React Flow zooms to `maxZoom`).
+
+## Related
+
+- [nodes](llms.nodes.txt), [changes](llms.changes.txt)
+- [../store/llms.instance.txt](../store/llms.instance.txt): how `SinFlowInstance` behaves

@@ -1,0 +1,47 @@
+# sinflow/core — bounds
+
+> Source: src/core/bounds.ts · Import: sinflow/core (also sinflow) · Types: dist/core/bounds.d.ts
+
+## Purpose
+
+Measure nodes and frame them: the rectangle around a set of nodes, and the viewport that fits a rectangle in a pane (what "fit view" uses).
+
+## API
+
+- `getNodesBounds(nodes, options?): Rect` (public): the smallest rectangle around `nodes` in flow coordinates; `{ x: 0, y: 0, width: 0, height: 0 }` for none. Throws when a `parentId` is not found or parents form a cycle.
+- `GetNodesBoundsOptions` (public): `nodeOrigin` (default `[0, 0]`, for nodes without their own `origin`) and `nodeLookup` (resolves `parentId`; defaults to the nodes passed in).
+- `NodeLookup` (internal type; used by `GetNodesBoundsOptions` and the store): `{ get(id) }` returning a node or `undefined`; a `Map` of nodes is one.
+- `getNodeTopLeft(node, lookup, nodeOrigin, strict = true)` (internal; used by `getNodesBounds` and, with `strict: false`, the store's `InternalNode.rect()`): a node's top-left corner in flow coordinates. Strict throws on a missing parent or a cycle; lenient places such a node as if it had no parent, so the canvas keeps drawing.
+- `parentProblem(node, lookup)` (internal; the node renderer's `node-parent-missing` report): `"missing"`, `"cycle"`, or `null` for a usable `parentId` chain.
+- `getViewportForBounds(bounds, width, height, minZoom, maxZoom, padding = 0.1): Viewport` (public): centers `bounds` in a `width` by `height` pane, zoomed to fit with `padding` (a fraction of the bounds), clamped to `[minZoom, maxZoom]`.
+- `getNodeDimensions(node): Dimensions` (internal; used by `getNodesBounds`): `measured`, else `width`/`height`, else `initialWidth`/`initialHeight`, else 0.
+
+## How it works
+
+A node's top-left corner is its parent's top-left corner (if any) plus `position`, minus `origin * size`. The bounds take the min and max of all corners. The fit zoom is `min(width / (bounds.width * (1 + padding)), height / (bounds.height * (1 + padding)))`; the viewport then puts the bounds' center at the pane's center: `x = width / 2 - centerX * zoom`.
+
+## Examples
+
+```ts
+import { getNodesBounds, getViewportForBounds, type Node } from "sinflow";
+
+const nodes: Node[] = [
+  { id: "a", position: { x: 0, y: 0 }, data: {}, width: 100, height: 50 },
+  { id: "b", position: { x: 200, y: 100 }, data: {}, width: 100, height: 50 },
+];
+const bounds = getNodesBounds(nodes);
+console.log(JSON.stringify(bounds)); // {"x":0,"y":0,"width":300,"height":150}
+
+const viewport = getViewportForBounds(bounds, 660, 330, 0.5, 2, 0.1);
+console.log(viewport.zoom.toFixed(2), Math.round(viewport.x), Math.round(viewport.y)); // 2.00 30 15
+```
+
+## Pitfalls
+
+- Measuring only some children: pass every node as `nodeLookup`, or a child whose parent is not in `nodes` throws "parent … was not found".
+- Nodes without any size count as points at their position; set `initialWidth`/`initialHeight` for nodes that are not measured yet.
+- An empty rectangle (width 0) fits at `maxZoom`.
+
+## Related
+
+- [../types/llms.geometry.txt](../types/llms.geometry.txt): `Rect`, `Viewport`, `NodeOrigin`

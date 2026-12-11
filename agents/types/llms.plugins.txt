@@ -1,0 +1,35 @@
+# sinflow/types — plugins
+
+> Source: src/types/plugins.ts · Import: sinflow/types (also sinflow) · Types: dist/types/plugins.d.ts
+
+## Purpose
+
+The types the plugins share: the background pattern, the panel positions and the props of a custom minimap node.
+
+## API
+
+- `BackgroundVariant` (public): `{ Lines: "lines", Dots: "dots", Cross: "cross" }` and its union type, for `<Background variant>`.
+- `PanelPosition` (public): `"top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "center-left" | "center-right"`.
+- `MiniMapNodeProps` (public): what a `MiniMap` `nodeComponent` receives: `id`, `x`, `y`, `width`, `height` (the node's box in flow coordinates), `borderRadius`, `className`, `color`, `strokeColor`, `strokeWidth`, `shapeRendering`, `selected`, `style`, and `onClick(event, id)` (set only when the minimap has `onNodeClick`).
+
+## How it works
+
+`BackgroundVariant` is a constant object, so `sinflow/types` exports it at runtime; the rest are types only.
+
+## Examples
+
+```ts
+import { BackgroundVariant, type MiniMapNodeProps, type PanelPosition } from "sinflow/types";
+
+const corner: PanelPosition = "top-right";
+const size = (props: MiniMapNodeProps) => props.width * props.height;
+console.log(BackgroundVariant.Cross, corner, size({ id: "a", x: 0, y: 0, width: 10, height: 4, borderRadius: 5, className: "", color: undefined, strokeColor: undefined, strokeWidth: 2, shapeRendering: "crispEdges", selected: false, style: undefined, onClick: undefined })); // cross top-right 40
+```
+
+## Pitfalls
+
+- A custom minimap node is SVG inside the minimap's `<svg>`: return `<rect>`, `<circle>` or `<g>`, not HTML.
+
+## Related
+
+- [../plugins/llms.background.txt](../plugins/llms.background.txt), [../plugins/llms.panel.txt](../plugins/llms.panel.txt), [../plugins/llms.minimap.txt](../plugins/llms.minimap.txt)

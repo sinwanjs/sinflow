@@ -1,0 +1,49 @@
+# sinflow — interaction/math
+
+> Source: src/interaction/math.ts · Import: internal · Types: dist/interaction/math.d.ts
+
+## Purpose
+
+The geometry of gestures: snapping, extents, the selection rectangle, and keeping the viewport inside `translateExtent`.
+
+## API
+
+- `snapPosition(position, grid)` (internal; node drag): the nearest grid point.
+- `clampPosition(position, extent, size)` (internal; node drag): a box kept inside an extent; a box larger than the extent stays at the minimum.
+- `rectFromPoints(a, b)` (internal; selection box): the rectangle between two corners.
+- `rectsMeet(outer, inner, full)` (internal; selection box): `inner` fully inside `outer`, or overlapping it.
+- `screenRectToFlow(rect, viewport)` (internal; selection box): pane pixels to flow units.
+- `clampViewport(viewport, pane, extent)` (internal; store `setViewport` with `translateExtent`): the viewport moved so the pane shows nothing outside the extent; an extent smaller than the pane is centered.
+
+## How it works
+
+Pure functions. `clampViewport` keeps each axis' translate between `pane - max × zoom` and `-min × zoom`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useSinFlow, useStoreApi, type FlowStore, type SinFlowInstance } from "sinflow";
+
+let flow: SinFlowInstance | undefined;
+let store: FlowStore | undefined;
+const Probe = cc(() => {
+  store = useStoreApi();
+  flow = useSinFlow();
+  return null;
+});
+
+mount(cc(() => <SinFlow defaultNodes={[]} translateExtent={[[0, 0], [1000, 1000]]}><Probe /></SinFlow>), document.body);
+store?.setPaneSize({ width: 400, height: 300 });
+flow?.setViewport({ x: 500, y: -2000, zoom: 1 });
+console.log(JSON.stringify(flow?.getViewport())); // {"x":0,"y":-700,"zoom":1}
+```
+
+## Pitfalls
+
+- `translateExtent` applies only once the pane has a size.
+
+## Related
+
+- [controller](llms.controller.txt), [../store/llms.flow-store.txt](../store/llms.flow-store.txt)

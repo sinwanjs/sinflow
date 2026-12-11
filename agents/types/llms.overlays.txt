@@ -1,0 +1,39 @@
+# sinflow/types — overlays
+
+> Source: src/types/overlays.ts · Import: sinflow/types (also sinflow) · Types: dist/types/overlays.d.ts
+
+## Purpose
+
+The types of toolbars and resizers: alignment, the box a resize reports, control positions and the resize callbacks.
+
+## API
+
+- `Align` (public): `"start" | "center" | "end"`, along a side.
+- `ResizeParams` (public): `{ x, y, width, height }`, the node's position (relative to its parent, if any) and size, in flow units.
+- `ResizeParamsWithDirection` (public): `ResizeParams` plus `direction`: `[x, y]`, each `-1` (left or top edge moves), `0` or `1` (right or bottom edge moves).
+- `ResizeControlVariant` (public): `{ Line: "line", Handle: "handle" }` and its union type.
+- `ControlLinePosition` (public): `"top" | "bottom" | "left" | "right"`; `ControlPosition` (public): those or a corner (`"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`).
+- `ResizeControlDirection` (public): `"horizontal" | "vertical"`.
+- `ShouldResize` (public): `(event, params with direction) => boolean`; `false` skips the step.
+- `OnResizeStart`, `OnResizeEnd` (public): `(event, params)`; `OnResize` (public): `(event, params with direction)`.
+
+## How it works
+
+`ResizeControlVariant` is a constant object, so `sinflow/types` exports it at runtime; the rest are types only.
+
+## Examples
+
+```tsx
+import { ResizeControlVariant, type ShouldResize } from "sinflow/types";
+
+const noShrink: ShouldResize = (_event, params) => params.width >= 100;
+console.log(ResizeControlVariant.Line, noShrink(new PointerEvent("pointermove"), { x: 0, y: 0, width: 80, height: 40, direction: [1, 0] })); // line false
+```
+
+## Pitfalls
+
+- `x`/`y` are the node's `position`, relative to its parent for child nodes; not the absolute top-left.
+
+## Related
+
+- [../overlays/llms.node-resizer.txt](../overlays/llms.node-resizer.txt), [../overlays/llms.node-toolbar.txt](../overlays/llms.node-toolbar.txt)

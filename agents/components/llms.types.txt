@@ -1,0 +1,54 @@
+# sinflow — components/types
+
+> Source: src/components/types.ts · Import: sinflow · Types: dist/components/types.d.ts
+
+## Purpose
+
+The types for writing node and edge components and for the canvas callbacks. They use Sinwan's component type, so they come from `sinflow`, not `sinflow/types`.
+
+## API
+
+- `NodeProps<N>` (public): what a node component receives: `id`, `type`, `data`, `selected`, `dragging`, `draggable`, `selectable`, `deletable`, `isConnectable`, `positionAbsoluteX`, `positionAbsoluteY` (top-left in flow coordinates), `width`, `height` (measured), `zIndex`, `parentId`, `dragHandle`, `sourcePosition`, `targetPosition`.
+- `NodeComponent<N>` (public): `SinwanComponent<NodeProps<N>>`.
+- `NodeTypes<N>` (public): `{ [type]: NodeComponent<node of that type> }`, every key optional.
+- `EdgeProps<E>` (public): `id`, `type`, `source`, `target`, `sourceHandleId`, `targetHandleId`, `sourceX`, `sourceY`, `targetX`, `targetY`, `sourcePosition`, `targetPosition`, `data`, `selected`, `animated`, `selectable`, `deletable`, `label`, `labelStyle`, `labelShowBg`, `labelBgStyle`, `labelBgPadding`, `labelBgBorderRadius`, `markerStart`, `markerEnd` (`url(#…)` strings), `interactionWidth`, `class`, `style`.
+- `EdgeComponent<E>` (public), `EdgeTypes<E>` (public): the edge counterparts.
+- `OnInit<N, E>` (public): `(instance) => void`.
+- `OnError` (public): `(code, message) => void`.
+- `SinFlowErrorCode` (public): `"node-type-missing" | "node-parent-missing" | "edge-type-missing" | "edge-node-missing" | "edge-handle-missing"`.
+- `ConnectionLineComponentProps<N>` (public): `fromX`, `fromY`, `toX`, `toY`, `fromPosition`, `toPosition`, `connectionLineType`, `connectionStatus` (`"valid" | "invalid" | null`), `fromNode`, `fromHandle`, `toNode`, `toHandle`, `pointer`, `style`.
+- `ConnectionLineComponent<N>` (public): `SinwanComponent<ConnectionLineComponentProps<N>>`, for `connectionLineComponent`.
+
+## How it works
+
+`NodeTypes<TaskNode | NoteNode>` has the keys `"task"` and `"note"`, and the component under `"task"` must accept `NodeProps<TaskNode>`: a misspelt key or a component for the other kind is a type error. Props reach components live, so `props.data.title` in JSX follows the node.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { Handle, Position, type Node, type NodeProps, type NodeTypes } from "sinflow";
+
+type TaskNode = Node<{ title: string }, "task">;
+
+const TaskCard = cc<NodeProps<TaskNode>>((props) => (
+  <div class={props.selected ? "card on" : "card"}>
+    <Handle type="target" position={Position.Left} />
+    {props.data.title}
+    <Handle type="source" position={Position.Right} />
+  </div>
+));
+
+const nodeTypes: NodeTypes<TaskNode> = { task: TaskCard };
+console.log(Object.keys(nodeTypes).join(",")); // task
+```
+
+## Pitfalls
+
+- Copying a prop in the component body (`const title = props.data.title`) is live with sinwan-compiler 2.x; but copying `props.data` into your own object (`{ ...props.data }`) is a snapshot.
+- `width`/`height` are 0 until the node is measured.
+- Define `nodeTypes` with `type`/`const` at module level, not inside a component: a new object makes every node look up its component again.
+
+## Related
+
+- [sin-flow](llms.sin-flow.txt), [handle](llms.handle.txt), [base-edge](llms.base-edge.txt)

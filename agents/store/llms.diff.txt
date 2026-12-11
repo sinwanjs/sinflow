@@ -1,0 +1,50 @@
+# sinflow — store/diff
+
+> Source: src/store/diff.ts · Import: internal (not exported) · Types: dist/store/diff.d.ts
+
+## Purpose
+
+Turns "replace the list with this one" into changes, so `setNodes`/`setEdges` on a controlled flow report through `onNodesChange`/`onEdgesChange` like every other write.
+
+## API
+
+- `diffById(previous, next)` (internal; called by the store's `setNodes`/`setEdges` when controlled): returns `DiffChange<T>[]`: `remove` for ids missing from `next`, `replace` for ids whose object changed, `add` (with its index in `next`) for new ids.
+- `DiffChange<T>` (internal): the union of those three shapes; assignable to `NodeChange` and `EdgeChange`.
+
+## How it works
+
+Removals first, then for each item of `next` in order an add or a replace. Applying the result with `applyNodeChanges` to `previous` gives `next`, except that a new order of kept items is not expressed.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useSinFlow } from "sinflow";
+
+const Probe = cc(() => {
+  const flow = useSinFlow();
+  flow.setNodes([{ id: "b", position: { x: 0, y: 0 }, data: {} }]);
+  console.log(flow.getNodes().map((node) => node.id).join(",")); // b
+  return <p />;
+});
+
+mount(
+  cc(() => (
+    <SinFlowProvider defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}>
+      <Probe />
+    </SinFlowProvider>
+  )),
+  document.body,
+);
+```
+
+A provider's store is uncontrolled, so `setNodes` replaces the list directly. On a controlled `<SinFlow nodes={…}>` (phase 3) the same call reports `remove a` and `add b` to `onNodesChange` instead.
+
+## Pitfalls
+
+- Reordering kept items through `setNodes` on a controlled flow is not reported; reorder the app's own list instead.
+
+## Related
+
+- [flow-store](llms.flow-store.txt), [../core/llms.changes.txt](../core/llms.changes.txt)

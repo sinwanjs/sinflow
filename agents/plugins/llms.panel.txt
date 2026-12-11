@@ -1,0 +1,46 @@
+# sinflow — plugins/panel
+
+> Source: src/plugins/panel.tsx · Import: sinflow · Types: dist/plugins/panel.d.ts
+
+## Purpose
+
+`Panel` pins content over the canvas at a corner or an edge; the other plugins sit in one.
+
+## API
+
+- `Panel` (public): component. Put it inside `SinFlow`.
+- `PanelProps` (public): `position` (`PanelPosition`, default `"top-left"`), `class`, `style`, `children`.
+- `panelClass(position, extra)` (internal; `Panel`): `sinflow__panel` plus the two words of the position (`"bottom-center"` → `bottom center`) and `extra`.
+
+## How it works
+
+It renders `<div class="sinflow__panel top left">` inside the flow's root, outside the viewport: it does not pan or zoom, and pointer input on it never starts a canvas gesture (no pan, no deselect). The stylesheet places it 15px from its sides (`.top`, `.bottom`, `.left`, `.right`, centered for `center`) above the nodes.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { Panel, SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[]}>
+      <Panel position="bottom-center">
+        <button>Save</button>
+      </Panel>
+    </SinFlow>
+  )),
+  document.body,
+);
+console.log(document.querySelector(".sinflow__panel")?.className); // sinflow__panel bottom center
+```
+
+## Pitfalls
+
+- Outside `SinFlow` there is no positioned parent: the panel places itself against the nearest positioned ancestor.
+- The wheel over a panel still zooms the canvas; add `nowheel` to a scrollable panel.
+
+## Related
+
+- [controls](llms.controls.txt), [minimap](llms.minimap.txt), [../types/llms.plugins.txt](../types/llms.plugins.txt)

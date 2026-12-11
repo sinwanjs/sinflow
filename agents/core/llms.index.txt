@@ -1,0 +1,43 @@
+# sinflow/core — index
+
+> Source: src/core/index.ts · Import: sinflow/core · Types: dist/core/index.d.ts
+
+## Purpose
+
+Pure graph utilities with no DOM and no Sinwan import: edge paths, graph queries, guards, bounds and viewport math, and the array forms of the change helpers. Usable on a server, in a worker or in tests. The main entry `sinflow` re-exports all of it.
+
+## API
+
+| Export | Doc |
+| --- | --- |
+| `getBezierPath`, `getSimpleBezierPath`, types `GetBezierPathParams`, `GetSimpleBezierPathParams` | llms.bezier.txt |
+| `getStraightPath`, type `GetStraightPathParams` | llms.straight.txt |
+| `getSmoothStepPath`, type `GetSmoothStepPathParams` | llms.smooth-step.txt |
+| `addEdge`, `reconnectEdge`, type `ReconnectEdgeOptions` | llms.edges.txt |
+| `getOutgoers`, `getIncomers`, `getConnectedEdges` | llms.graph.txt |
+| `isNode`, `isEdge`, types `NodeOf`, `EdgeOf` | llms.guards.txt |
+| `getNodesBounds`, `getViewportForBounds`, type `GetNodesBoundsOptions` | llms.bounds.txt |
+| `applyNodeChanges`, `applyEdgeChanges` | llms.changes.txt |
+
+Internal (not exported): llms.edge-center.txt, llms.edge-position.txt, llms.markers.txt.
+
+## How it works
+
+Bundled as its own entry (`dist/core/index.js`). `build.ts` checks that the output has no `sinwan` import, so this entry stays framework-free. The types it uses come from `sinflow/types`.
+
+## Examples
+
+```ts
+import * as core from "sinflow/core";
+
+console.log(Object.keys(core).length); // 15
+```
+
+## Pitfalls
+
+- Importing anything from `sinwan` here breaks the build check: reactive code belongs in the main entry.
+- `Position`, `MarkerType` and `ConnectionLineType` live in `sinflow/types` (or `sinflow`), not here.
+
+## Related
+
+- [../llms.index.txt](../llms.index.txt), [../types/llms.index.txt](../types/llms.index.txt)

@@ -1,0 +1,53 @@
+# sinflow/core — edge-position
+
+> Source: src/core/edge-position.ts · Import: internal (not exported from sinflow/core) · Types: dist/core/edge-position.d.ts
+
+## Purpose
+
+Where an edge starts and ends: the attach points of the chosen handles on two node boxes.
+
+## API
+
+- `getEdgePosition(source, target, sourceHandle, targetHandle)` (internal; the edge renderer): `EdgePosition` (`sourceX`, `sourceY`, `targetX`, `targetY`, `sourcePosition`, `targetPosition`), or `null` when a handle is missing.
+- `getHandlePoint(rect, handle)` (internal): the middle of the handle box's outer side, in flow coordinates.
+- `findHandle(handles, type, id)` (internal): the handle of that type with that id, or the first of the type when `id` is null or missing.
+- `EdgePosition` (internal type), `EdgeEnd` (internal type: `{ rect, handles }`).
+
+## How it works
+
+Handle boxes are relative to the node's top-left corner; adding the node box's position gives flow coordinates. A left handle attaches at its left edge's middle, a right handle at its right edge's middle, top and bottom likewise.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, type EdgeProps } from "sinflow";
+
+const Report = cc<EdgeProps>((props) => {
+  console.log(props.sourceX, props.sourceY, props.sourcePosition, props.targetX, props.targetY); // 100 15 right 300 15
+  return null;
+});
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[
+        { id: "a", type: "group", position: { x: 0, y: 0 }, data: {}, handles: [{ type: "source", position: "right", x: 90, y: 10, width: 10, height: 10 }] },
+        { id: "b", type: "group", position: { x: 300, y: 0 }, data: {}, handles: [{ type: "target", position: "left", x: 0, y: 10, width: 10, height: 10 }] },
+      ]}
+      defaultEdges={[{ id: "e", type: "report", source: "a", target: "b" }]}
+      edgeTypes={{ report: Report }}
+    />
+  )),
+  document.body,
+);
+```
+
+## Pitfalls
+
+- Handle boxes are in flow units: measured screen boxes are divided by the zoom first (node-renderer).
+
+## Related
+
+- [../components/llms.edge-renderer.txt](../components/llms.edge-renderer.txt)

@@ -1,0 +1,39 @@
+# sinflow/types — a11y
+
+> Source: src/types/a11y.ts · Import: sinflow/types (also sinflow) · Types: dist/types/a11y.d.ts
+
+## Purpose
+
+The types of sinflow's accessibility: the texts it gives assistive technology and the extra attributes of nodes and edges.
+
+## API
+
+- `AriaLabelConfig` (public): every text, keyed like React Flow's. Strings: `node.a11yDescription.default` (describes a focusable node while keyboard support is on), `node.a11yDescription.keyboardDisabled` (while `disableKeyboardA11y` is set), `edge.a11yDescription.default`, `controls.ariaLabel`, `controls.zoomIn.ariaLabel`, `controls.zoomOut.ariaLabel`, `controls.fitView.ariaLabel`, `controls.interactive.ariaLabel`, `minimap.ariaLabel`, `handle.ariaLabel`. Function: `node.a11yDescription.ariaLiveMessage(params)`, announced after an arrow-key move. `SinFlow`'s `ariaLabelConfig` takes a `Partial<AriaLabelConfig>`; the defaults are in [../store/llms.aria-labels.txt](../store/llms.aria-labels.txt).
+- `AriaLiveMessageParams` (public): `{ direction, x, y }`, the move's direction and the focused node's new position (whole numbers).
+- `ArrowDirection` (public): `"up" | "down" | "left" | "right"`.
+- `DomAttributes` (public): `{ [name]: string | number | boolean | undefined }`, the type of a node's or edge's `domAttributes`. Values are set as strings; `undefined` leaves the attribute out; `class`, `style`, `id` and `data-id` are ignored.
+
+## How it works
+
+Types only. The keys follow React Flow's `AriaLabelConfig`, but each description key means what its name says: in React Flow `node.a11yDescription.keyboardDisabled` holds the text shown while keyboard support is on.
+
+## Examples
+
+```ts
+import type { AriaLabelConfig, DomAttributes } from "sinflow/types";
+
+const german: Partial<AriaLabelConfig> = {
+  "minimap.ariaLabel": "Übersicht",
+  "node.a11yDescription.ariaLiveMessage": ({ direction, x, y }) => `Knoten nach ${direction} verschoben: ${x}, ${y}`,
+};
+const extra: DomAttributes = { "aria-roledescription": "Schritt", "data-testid": "step-1" };
+console.log(german["node.a11yDescription.ariaLiveMessage"]?.({ direction: "left", x: 10, y: 0 }), extra["data-testid"]); // Knoten nach left verschoben: 10, 0 step-1
+```
+
+## Pitfalls
+
+- `domAttributes` is for attributes, not listeners: an `onclick` string becomes an inline handler attribute. Use `onNodeClick` and the other callbacks.
+
+## Related
+
+- [../components/llms.sin-flow.txt](../components/llms.sin-flow.txt), [../interaction/llms.controller.txt](../interaction/llms.controller.txt), [nodes](llms.nodes.txt), [edges](llms.edges.txt)

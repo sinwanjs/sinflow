@@ -1,0 +1,59 @@
+# sinflow — hooks/use-connection
+
+> Source: src/hooks/use-connection.ts · Import: sinflow · Types: dist/hooks/use-connection.d.ts
+
+## Purpose
+
+Read connections: the one being drawn, and the edges attached to a handle or a node.
+
+## API
+
+- `useConnection<N>()` (public): `Computed<ConnectionState<N>>`: `{ inProgress: false }`, or the connection being drawn.
+- `useHandleConnections(options)` (public): `Computed<HandleConnection[]>` of the edges at one handle. `UseHandleConnectionsOptions`: `type` (required), `id` (omit to match every handle of the type), `nodeId` (default: the enclosing node).
+- `useNodeConnections(options?)` (public): `Computed<NodeConnection[]>` of the edges at a node. `UseNodeConnectionsOptions`: `id` (default: the enclosing node), `handleType`, `handleId`.
+- `UseHandleConnectionsOptions`, `UseNodeConnectionsOptions` (public types).
+
+## How it works
+
+`computed`s over the store's edges; each entry is the edge's ends and handles (missing handles as `null`) with its `edgeId`. Outside a node, without an id, they throw `sinflow: useHandleConnections() needs a node id …`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { Handle, Position, SinFlow, useHandleConnections, type NodeProps } from "sinflow";
+
+const Limited = cc<NodeProps>(() => {
+  const inbound = useHandleConnections({ type: "target" });
+  return (
+    <>
+      <Handle type="target" position={Position.Left} isConnectable={inbound.value.length < 1} />
+      <span>{inbound.value.length} in</span>
+    </>
+  );
+});
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[
+        { id: "a", position: { x: 0, y: 0 }, data: {} },
+        { id: "b", type: "limited", position: { x: 200, y: 0 }, data: {} },
+      ]}
+      defaultEdges={[{ id: "a-b", source: "a", target: "b" }]}
+      nodeTypes={{ limited: Limited }}
+    />
+  )),
+  document.body,
+);
+console.log(document.querySelector('[data-id="b"] span')?.textContent); // 1 in
+```
+
+## Pitfalls
+
+- They follow every edge change; for many nodes prefer one `useNodeConnections` per node over several handle hooks.
+
+## Related
+
+- [../interaction/llms.controller.txt](../interaction/llms.controller.txt), [../types/llms.interaction.txt](../types/llms.interaction.txt)

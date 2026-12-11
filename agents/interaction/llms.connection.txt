@@ -1,0 +1,54 @@
+# sinflow — interaction/connection
+
+> Source: src/interaction/connection.ts · Import: internal · Types: dist/interaction/connection.d.ts
+
+## Purpose
+
+Where a connection being drawn may end, and the `Connection` it makes.
+
+## API
+
+- `findConnectionTarget(pointer, nodes, from, radius, mode)` (internal; connecting and reconnecting): the handle whose center is closest to `pointer` within `radius` (both in flow units), skipping hidden nodes, the handle it started on, and, in strict mode, handles of the same type.
+- `canPair(from, to, mode)` (internal; dragged and clicked connections): false for the handle it started on, and in strict mode for a handle of the same type.
+- `toConnection(from, to)` (internal): the connection oriented from the source handle to the target handle, whichever end the gesture started at.
+- `handleCenter(rect, handle)` (internal): a handle box's center in flow coordinates.
+- `HandleRef` (internal type): `{ node, handle }`.
+
+## How it works
+
+A linear scan over every node's handles; the closest one wins, ties go to the first.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, type Connection, type Node } from "sinflow";
+
+const node = (id: string, y: number): Node => ({
+  id,
+  position: { x: 0, y },
+  data: {},
+  handles: [
+    { type: "source", position: "bottom", x: 45, y: 36, width: 10, height: 8 },
+    { type: "target", position: "top", x: 45, y: -4, width: 10, height: 8 },
+  ],
+});
+const made: Connection[] = [];
+mount(cc(() => <SinFlow defaultNodes={[node("a", 0), node("b", 200)]} onConnect={(c) => made.push(c)} />), document.body);
+
+const handle = document.querySelector('.sinflow__node[data-id="b"] .sinflow__handle-target');
+const event = (type: string, y: number) => new PointerEvent(type, { bubbles: true, clientX: 50, clientY: y, pointerId: 1 });
+handle?.dispatchEvent(event("pointerdown", 200));
+window.dispatchEvent(event("pointermove", 42));
+window.dispatchEvent(event("pointerup", 42));
+console.log(JSON.stringify(made)); // [{"source":"a","sourceHandle":null,"target":"b","targetHandle":null}]
+```
+
+## Pitfalls
+
+- Handles are found from the store's measured (or declared) handles, not from the element under the pointer: a handle hidden by CSS but still measured can be a target.
+
+## Related
+
+- [controller](llms.controller.txt), [../core/llms.edge-position.txt](../core/llms.edge-position.txt)

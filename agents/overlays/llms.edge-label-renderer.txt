@@ -1,0 +1,57 @@
+# sinflow — overlays/edge-label-renderer
+
+> Source: src/overlays/edge-label-renderer.tsx · Import: sinflow · Types: dist/overlays/edge-label-renderer.d.ts
+
+## Purpose
+
+`EdgeLabelRenderer` lets a custom edge (SVG) draw HTML labels: buttons, inputs, rich text.
+
+## API
+
+- `EdgeLabelRenderer` (public): component. Put it in a custom edge component.
+- `EdgeLabelRendererProps` (public): `children`.
+
+## How it works
+
+It portals its children into `.sinflow__edge-labels`, a layer inside the viewport between the edges and the nodes, so labels pan and zoom with the flow and are created as HTML even from inside SVG (this needs sinwan 2.7.3). Place each label with `position: absolute; transform: translate(-50%, -50%) translate(<labelX>px, <labelY>px)`. Labels let pointer input through to what is below; for an interactive label set `pointer-events: all` and add the `nopan` class so pressing it does not pan.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { computed, nextTick } from "sinwan/reactivity";
+import { mount } from "sinwan/renderer";
+import { BaseEdge, EdgeLabelRenderer, getStraightPath, SinFlow, type EdgeProps } from "sinflow";
+
+const Labeled = cc<EdgeProps>((props) => {
+  const edge = computed(() => getStraightPath(props));
+  return (
+    <>
+      <BaseEdge path={edge.value[0]} />
+      <EdgeLabelRenderer>
+        <button class="nopan" style={`pointer-events:all;transform:translate(-50%,-50%) translate(${edge.value[1]}px,${edge.value[2]}px)`}>
+          {props.id}
+        </button>
+      </EdgeLabelRenderer>
+    </>
+  );
+});
+
+const nodes = [
+  { id: "a", position: { x: 0, y: 0 }, width: 100, height: 40, handles: [{ id: null, type: "source" as const, position: "bottom" as const, x: 45, y: 36, width: 10, height: 8 }], data: {} },
+  { id: "b", position: { x: 0, y: 200 }, width: 100, height: 40, handles: [{ id: null, type: "target" as const, position: "top" as const, x: 45, y: -4, width: 10, height: 8 }], data: {} },
+];
+mount(cc(() => <SinFlow defaultNodes={nodes} defaultEdges={[{ id: "e", source: "a", target: "b", type: "labeled" }]} edgeTypes={{ labeled: Labeled }} />), document.body);
+await nextTick();
+const label = document.querySelector(".sinflow__edge-labels button");
+console.log(label?.textContent, label?.namespaceURI); // e http://www.w3.org/1999/xhtml
+```
+
+## Pitfalls
+
+- With sinwan before 2.7.3 the children are created as SVG elements and do not render; install sinwan 2.7.3 or later.
+- Without `nopan`, pressing an interactive label pans the canvas.
+
+## Related
+
+- [edge-toolbar](llms.edge-toolbar.txt), [../components/llms.edge-text.txt](../components/llms.edge-text.txt): SVG labels

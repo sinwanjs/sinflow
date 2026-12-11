@@ -1,0 +1,44 @@
+# sinflow/core — guards
+
+> Source: src/core/guards.ts · Import: sinflow/core (also sinflow) · Types: dist/core/guards.d.ts
+
+## Purpose
+
+Runtime checks that tell nodes from edges and validate untrusted data.
+
+## API
+
+- `isNode(value)` (public): true when `value` has a string `id`, numeric `position.x`/`position.y`, an object `data`, and neither `source` nor `target`. Narrows to `NodeOf<T>`.
+- `isEdge(value)` (public): true when `value` has string `id`, `source` and `target`. Narrows to `EdgeOf<T>`.
+- `NodeOf<T>` (public): `Node` when `T` is `unknown`, otherwise the members of `T` that are nodes (`Extract<T, Node>`).
+- `EdgeOf<T>` (public): the same for edges.
+
+## How it works
+
+Structural checks only; `data` contents are not validated. Because the guards are generic, `list.filter(isNode)` on `Array<TaskNode | LinkEdge>` returns `TaskNode[]`, and `isNode(json)` on `unknown` gives `Node`. Unlike React Flow's `isNode<T>()`, you cannot name an arbitrary target type, so a guard never claims more than it checked.
+
+## Examples
+
+```ts
+import { isEdge, isNode, type Edge, type Node } from "sinflow";
+
+type TaskNode = Node<{ title: string }, "task">;
+const elements: Array<TaskNode | Edge> = [
+  { id: "1", type: "task", position: { x: 0, y: 0 }, data: { title: "Ship" } },
+  { id: "e", source: "1", target: "2" },
+];
+const tasks = elements.filter(isNode);
+console.log(tasks[0]?.data.title, elements.filter(isEdge).length); // Ship 1
+
+const parsed: unknown = JSON.parse('{"id":"2","position":{"x":5,"y":5},"data":{}}');
+console.log(isNode(parsed) ? parsed.position.x : "not a node"); // 5
+```
+
+## Pitfalls
+
+- An object with `source` or `target` is never a node, even with a `position`.
+- `isNode` does not check `data` against your node type: after `JSON.parse`, validate the data of each node type yourself.
+
+## Related
+
+- [../types/llms.nodes.txt](../types/llms.nodes.txt), [../types/llms.edges.txt](../types/llms.edges.txt)

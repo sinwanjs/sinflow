@@ -1,0 +1,51 @@
+# sinflow — components/resolve
+
+> Source: src/components/resolve.ts · Import: internal · Types: dist/components/resolve.d.ts
+
+## Purpose
+
+Finds the component for a node or edge `type`: your `nodeTypes`/`edgeTypes` first, then the built-ins.
+
+## API
+
+- `resolveNodeType(nodeTypes, type)` (internal; the node renderer): the component, or `null` when neither map has the key (the renderer then draws `DefaultNode` and reports `node-type-missing`).
+- `resolveEdgeType(edgeTypes, type)` (internal; the edge renderer): the same for edges (fallback `BezierEdge`, report `edge-type-missing`).
+- `isComponent(value)` (internal): true for functions; the one place the per-kind typing of the maps (and a `connectionLineComponent` typed for the flow's nodes) meets a runtime lookup.
+
+## How it works
+
+`NodeTypes<N>` types each key's component for that node kind, which TypeScript cannot follow through a lookup by a runtime `type` string. The renderer only gives a component the props of a node whose `type` equals the component's key, which is what the map's type promised, so the lookup narrows with a guard (`typeof value === "function"`) instead of a cast.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, type NodeProps } from "sinflow";
+
+const Custom = cc<NodeProps>(() => <b>custom</b>);
+const codes: string[] = [];
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[
+        { id: "a", type: "input", position: { x: 0, y: 0 }, data: { label: "built-in" } },
+        { id: "b", type: "input2", position: { x: 0, y: 100 }, data: { label: "fallback" } },
+      ]}
+      nodeTypes={{ input: Custom }}
+      onError={(code) => codes.push(code)}
+    />
+  )),
+  document.body,
+);
+console.log(document.querySelector('[data-id="a"]')?.textContent, codes.join()); // custom node-type-missing
+```
+
+## Pitfalls
+
+- A `nodeTypes` key equal to a built-in (`"default"`, `"input"`, `"output"`, `"group"`) replaces the built-in.
+
+## Related
+
+- [builtin-nodes](llms.builtin-nodes.txt), [builtin-edges](llms.builtin-edges.txt), [types](llms.types.txt)

@@ -1,0 +1,61 @@
+# sinflow — overlays/geometry
+
+> Source: src/overlays/geometry.ts · Import: internal · Types: dist/overlays/geometry.d.ts
+
+## Purpose
+
+The pure math of toolbars and resizers: where a toolbar goes, which axes a control moves, and the box after a resize step.
+
+## API
+
+- `rectToScreen(rect, viewport)` (internal): a flow rectangle in pane pixels.
+- `toolbarTransform(rect, position, offset, align)` (internal; `NodeToolbar`): the CSS transform that puts a toolbar `offset` px outside `rect` on side `position`, at the start, middle or end of that side.
+- `pointTransform(point, alignX, alignY)` (internal; `EdgeToolbar`): the transform that puts the toolbar's alignment point on `point`.
+- `resizeAxes(position, direction)` (internal): `[x, y]` for a control position, one axis zeroed by `"horizontal"`/`"vertical"`.
+- `ResizeAxes`, `ResizeLimits` (internal types).
+- `limitToParent(start, axes, limits, parent)` (internal): lower `maxWidth`/`maxHeight` so the moving edges stay inside a parent of that size.
+- `resizeBox(start, delta, axes, limits, keepAspectRatio)` (internal): the box after moving the edges of `axes` by `delta` (flow units): sizes clamped (a minimum above the maximum wins), the opposite edge kept, and with `keepAspectRatio` the start's ratio kept, led by the axis that changed more (a zero-size start uses 1).
+
+## How it works
+
+Pure functions, no DOM. Toolbars stay in pane pixels so they keep their size at any zoom; resizing works in flow units (the pointer distance divided by the zoom).
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { NodeResizeControl, NodeToolbar, SinFlow, useSinFlow, type SinFlowInstance } from "sinflow";
+
+let flow: SinFlowInstance | undefined;
+const Probe = cc(() => {
+  flow = useSinFlow();
+  return null;
+});
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, width: 100, height: 50, data: {} }]}>
+      <Probe />
+      <NodeToolbar nodeId="a" isVisible>tools</NodeToolbar>
+      <NodeResizeControl nodeId="a" variant="line" position="left" />
+    </SinFlow>
+  )),
+  document.body,
+);
+console.log(document.querySelector(".sinflow__node-toolbar")?.getAttribute("style")); // transform: translate(50px,-10px) translate(-50%,-100%);
+const at = (type: string, x: number) => new PointerEvent(type, { bubbles: true, clientX: x, clientY: 0, pointerId: 1, button: 0 });
+document.querySelector(".sinflow__resize-control")?.dispatchEvent(at("pointerdown", 0));
+window.dispatchEvent(at("pointermove", 20));
+window.dispatchEvent(at("pointerup", 20));
+const node = flow?.getNode("a");
+console.log(node?.position.x, node?.width); // 20 80
+```
+
+## Pitfalls
+
+- The resize box ignores `nodeOrigin`: with an origin other than `[0, 0]`, a left or top edge resize moves the node by the origin's share of the change.
+
+## Related
+
+- [node-toolbar](llms.node-toolbar.txt), [node-resizer](llms.node-resizer.txt)

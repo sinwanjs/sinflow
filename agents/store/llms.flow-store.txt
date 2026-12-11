@@ -1,0 +1,66 @@
+# sinflow — store/flow-store
+
+> Source: src/store/flow-store.ts · Import: sinflow (types `FlowStore`, `FlowStoreOptions`; `createFlowStore` is internal) · Types: dist/store/flow-store.d.ts
+
+## Purpose
+
+The state of one flow: nodes and edges (each in its own signal), the viewport and the pane size, and the one change path every write goes through.
+
+## API
+
+- `FlowStore<N, E>` (public type; `useStoreApi()` returns it): `id`, `option(key)`, `bind(options)`, `nodes()`, `edges()`, `internalNodes()`, `internalNode(id)`, `edgeEntries()`, `peekNodes()`, `peekEdges()`, `setNodeHandles(id, handles)`, `registerNodeInternals(id, measure)`, `updateNodeInternals(ids)`, `viewport()`, `setViewport(v)`, `paneSize()`, `setPaneSize(size)`, `paneElement()`, `setPaneElement(element)`, `minZoom()`, `maxZoom()`, `nodeOrigin()`, `triggerNodeChanges(changes)`, `triggerEdgeChanges(changes)`, `setNodes(update)`, `setEdges(update)`, `syncNodes(nodes)`, `syncEdges(edges)`, `withEdgeDefaults(edge)`, `lookup` (tracked find-by-id), `connection()`/`setConnection(state)` (the connection being drawn), `clickConnectStart()`/`setClickConnectStart(handle)` (the handle a click-to-connect waits on), `overlayElement()`/`setOverlayElement(element)` and `edgeLabelElement()`/`setEdgeLabelElement(element)` (the layers toolbars and edge labels portal into; set by `SinFlow`), `interactive()`/`setInteractive(value)` (false while the `Controls` lock is on), `nodesDraggable()`, `nodesConnectable()`, `elementsSelectable()` (the option, and not locked), `zIndexSettings()` (`zIndexMode` default `"basic"`, `elevateNodesOnSelect` default true, `elevateEdgesOnSelect` default false; [z-index](llms.z-index.txt)), `nodesFocusable()`, `edgesFocusable()` (default true), `keyboardA11y()` (`disableKeyboardA11y` not set), `autoPanOnNodeFocus()` (default true), `ariaLabelConfig()` (the texts over their defaults, [aria-labels](llms.aria-labels.txt)), `ariaLiveMessage()`/`setAriaLiveMessage(text)` (what the live region announces), `renderArea()` (the area drawn under `onlyRenderVisibleElements`, else `null`: [visibility](llms.visibility.txt)), `selectionRect()`/`setSelectionRect(rect)` (the selection box in pane pixels), `addViewportListener(listener)`/`emitViewportMove(phase, event)`, `addSelectionListener(listener)`/`emitSelectionChange(selection)`.
+- `ViewportListener` (public type): `{ onStart?, onChange?, onEnd? }`, each an `OnMove`.
+- `FlowStoreOptions<N, E>` (public type): `defaultNodes`, `defaultEdges`, `controlledNodes`, `controlledEdges`, `onNodesChange`, `onEdgesChange`, `nodeOrigin`, `minZoom` (0.5), `maxZoom` (2), `defaultViewport`, `defaultEdgeOptions`, `translateExtent`, `nodesDraggable`, `nodesConnectable`, `elementsSelectable`, `zIndexMode`, `elevateNodesOnSelect`, `elevateEdgesOnSelect`, `nodesFocusable`, `edgesFocusable`, `disableKeyboardA11y`, `autoPanOnNodeFocus`, `ariaLabelConfig`, `onlyRenderVisibleElements`, `onBeforeDelete`, `onDelete`, `onNodesDelete`, `onEdgesDelete`.
+- `createFlowStore(options?)` (internal; called by `SinFlowProvider` and `SinFlow`).
+
+## How it works
+
+- **Reads**: functions without `peek` in the name are tracked; `peekNodes`/`peekEdges` are not. `internalNodes()` changes only on add, remove or reorder, and each `InternalNode` keeps its identity, so moving a node re-runs only what read that node.
+- **Changes**: `triggerNodeChanges` applies the changes itself unless `controlledNodes`, then calls `onNodesChange`. A controlled flow changes only when the app passes the new list back (`syncNodes`, done by the canvas from its `nodes` prop). The same holds for edges.
+- **setNodes/setEdges**: uncontrolled, they replace the list without reporting; controlled, they report the difference as changes (remove, replace, add).
+- **Options are read when used**, never copied: pass live props and a new `minZoom` or `onNodesChange` applies at once. Only `defaultNodes`, `defaultEdges` and `defaultViewport` are read once, at creation. `option(key)` returns the value of the last `bind`-ed layer that defines it, else the creation options: a `SinFlow` inside a `SinFlowProvider` binds its props this way until it unmounts.
+- **Measurement**: node wrappers report sizes as `dimensions` changes, store handles with `setNodeHandles` (no write when equal) and register a re-measure function (`registerNodeInternals`), which `updateNodeInternals(ids)` calls. `internalNode.handles()` returns the measured handles, or the node's declared `handles` before any are measured.
+- **Pane**: the canvas sets `paneSize` (tracked) and `paneElement` (for screen conversions). `id` (`sinflow-1`, …) prefixes marker ids.
+- `rect()` of an internal node reads its parent chain through the store, so a child's box follows its parent.
+- `setViewport` clamps the zoom, keeps the pane inside `translateExtent` once the pane has a size, and skips the write when nothing changed; `setPaneSize` skips equal sizes.
+- A node whose `parentId` is missing or makes a cycle gets a box as if it had no parent (the canvas reports it), instead of throwing while rendering.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { effect, flushSync } from "sinwan/reactivity";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useStoreApi } from "sinflow";
+
+const Probe = cc(() => {
+  const store = useStoreApi();
+  const [a] = store.internalNodes();
+  let runs = 0;
+  effect(() => {
+    a?.node();
+    runs += 1;
+  });
+  store.triggerNodeChanges([{ type: "position", id: "b", position: { x: 300, y: 0 } }]);
+  flushSync();
+  console.log(runs, store.peekNodes()[1]?.position.x); // 1 300
+  return <p />;
+});
+
+const nodes = [
+  { id: "a", position: { x: 0, y: 0 }, data: {} },
+  { id: "b", position: { x: 100, y: 0 }, data: {} },
+];
+mount(cc(() => <SinFlowProvider defaultNodes={nodes}><Probe /></SinFlowProvider>), document.body);
+```
+
+## Pitfalls
+
+- Create the store in a component setup (as `SinFlowProvider` does): its `computed`s are then disposed with the component.
+- Writing `controlledNodes: true` without passing the app's list back with `syncNodes` freezes the flow: changes are reported but never shown.
+- Inside a flow, change nodes through changes (`triggerNodeChanges`, the instance methods), not by mutating node objects: signals compare by identity.
+
+## Related
+
+- [collection](llms.collection.txt), [diff](llms.diff.txt), [instance](llms.instance.txt)
+- [../hooks/llms.context.txt](../hooks/llms.context.txt): `useStoreApi`

@@ -1,0 +1,45 @@
+# sinflow/types — interaction
+
+> Source: src/types/interaction.ts · Import: sinflow/types (also sinflow) · Types: dist/types/interaction.d.ts
+
+## Purpose
+
+The types of interaction: connection modes and state, selection and scroll modes, key codes, and every callback the canvas calls while the user drags, connects, selects, deletes and pans.
+
+## API
+
+- `ConnectionMode` (public): `{ Strict: "strict", Loose: "loose" }` and its union type. Strict: a connection ends on a handle of the other type; loose: on any handle.
+- `PanOnScrollMode` (public): `{ Free, Vertical, Horizontal }` (`"free"`, `"vertical"`, `"horizontal"`).
+- `SelectionMode` (public): `{ Full, Partial }`: the selection box selects nodes fully inside it, or nodes it touches.
+- `KeyCode` (public): a key name, a `+` combination (`"Meta+s"`) or several alternatives.
+- `ConnectionState<N>` (public): `NoConnection` (`{ inProgress: false }`) or `ConnectionInProgress<N>` (`isValid`, `from`, `fromHandle`, `fromPosition`, `fromNode`, `to`, `toHandle`, `toPosition`, `toNode`, `pointer`).
+- `HandleConnection`, `NodeConnection` (public): a `Connection` with its `edgeId`.
+- `IsValidConnection<E>` (public): `(connection | edge) => boolean`.
+- `OnConnect`, `OnConnectStart`, `OnConnectStartParams`, `OnConnectEnd<N>`, `OnReconnect<E>` (public): connection callbacks.
+- `OnBeforeDelete<N, E>`, `OnDelete<N, E>`, `OnNodesDelete<N>`, `OnEdgesDelete<E>` (public): delete callbacks; `OnBeforeDelete` resolves `false` to cancel, `true` to go ahead, or `{ nodes, edges }` to delete those instead.
+- `OnMove` (public): `(event | null, viewport)`.
+- `OnNodeDrag<N>`, `NodeMouseHandler<N>`, `EdgeMouseHandler<E>`, `SelectionDragHandler<N>`, `OnSelectionChangeFunc<N, E>` (public): pointer and selection callbacks.
+
+## How it works
+
+Types plus three `as const` objects; framework-free. Callbacks take the app's node and edge types, so a `SinFlow<TaskNode, LinkEdge>` hands `onNodeDrag` a `TaskNode` and `onReconnect` a `LinkEdge`.
+
+## Examples
+
+```ts
+import { ConnectionMode, type ConnectionState, type KeyCode } from "sinflow/types";
+
+const idle: ConnectionState = { inProgress: false };
+const save: KeyCode = ["Meta+s", "Control+s"];
+console.log(ConnectionMode.Loose, idle.inProgress, save.length); // loose false 2
+```
+
+## Pitfalls
+
+- `ConnectionInProgress.to` is the snapped handle's attach point when a target is found, else the pointer; `pointer` is always the pointer.
+- `OnConnectEnd` fires on every release, connected or not; check `state.isValid` (true only when it connected).
+
+## Related
+
+- [store](llms.store.txt), [../interaction/llms.controller.txt](../interaction/llms.controller.txt)
+- [../hooks/llms.use-connection.txt](../hooks/llms.use-connection.txt)

@@ -1,0 +1,51 @@
+# sinflow/core — smooth-step
+
+> Source: src/core/smooth-step.ts · Import: sinflow/core (also sinflow) · Types: dist/core/smooth-step.d.ts
+
+## Purpose
+
+The SVG path for step edges: horizontal and vertical segments with rounded corners (`borderRadius: 0` gives square steps, the `step` edge).
+
+## API
+
+- `getSmoothStepPath(params: GetSmoothStepPathParams): EdgePathResult` (public). Defaults: `sourcePosition: "bottom"`, `targetPosition: "top"`, `borderRadius: 5`, `offset: 20`, `stepPosition: 0.5`.
+- `GetSmoothStepPathParams` (public): `sourceX`, `sourceY`, `targetX`, `targetY`, optional `sourcePosition`, `targetPosition`, `borderRadius`, `offset`, `stepPosition`, `centerX`, `centerY`.
+
+## How it works
+
+1. Each end steps `offset` straight out of its handle, along its side.
+2. Handles that face each other on one axis (right to left, bottom to top): when the target is ahead, the path steps once across at `stepPosition` between them (or at `centerX`/`centerY`); when it is behind, it loops around through the middle of the other axis (or `centerX`/`centerY`), and `offset` beside them if they are level.
+3. Other pairs (same side, or perpendicular sides) turn one corner, preferring to keep going in the source's direction, and taking the other corner when that would run back against the source or against the way the target must be entered. When both stepped-out points share a row or column and a straight line would run back over itself, the path detours `offset` to the side.
+4. Repeated points are dropped and each corner becomes a quadratic curve of radius `min(borderRadius, half of each adjacent segment)`.
+
+The label sits on the middle step, or at the midpoint of the longer leg of a corner. `offsetX`/`offsetY` are half the distance between the ends. A test checks every pair of sides against a grid of target positions: the path stays orthogonal, leaves and enters along the sides, and never turns back on itself.
+
+## Examples
+
+```ts
+import { getSmoothStepPath, Position } from "sinflow";
+
+const [steps, labelX, labelY] = getSmoothStepPath({
+  sourceX: 0,
+  sourceY: 0,
+  sourcePosition: Position.Right,
+  targetX: 200,
+  targetY: 100,
+  targetPosition: Position.Left,
+  borderRadius: 0,
+});
+console.log(steps, labelX, labelY); // M0 0L20 0L100 0L100 100L180 100L200 100 100 50
+
+const [rounded] = getSmoothStepPath({ sourceX: 0, sourceY: 0, targetX: 100, targetY: 200 });
+console.log(rounded); // M0 0L0 20L0 95Q0 100 5 100L95 100Q100 100 100 105L100 180L100 200
+```
+
+## Pitfalls
+
+- `centerX` only moves a vertical step and `centerY` a horizontal one; the other is ignored for that route.
+- A zero-length edge (target on the source) with both handles on the same side goes out `offset` and straight back.
+- Paths are not routed around other nodes: only the edge's own ends are avoided.
+
+## Related
+
+- [edge-center](llms.edge-center.txt), [bezier](llms.bezier.txt), [straight](llms.straight.txt)

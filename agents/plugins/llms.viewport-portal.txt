@@ -1,0 +1,45 @@
+# sinflow — plugins/viewport-portal
+
+> Source: src/plugins/viewport-portal.tsx · Import: sinflow · Types: dist/plugins/viewport-portal.d.ts
+
+## Purpose
+
+`ViewportPortal` draws content in flow coordinates, so it pans and zooms with the nodes: labels, guides, annotations.
+
+## API
+
+- `ViewportPortal` (public): component. Put it inside `SinFlow`.
+- `ViewportPortalProps` (public): `children`.
+
+## How it works
+
+It renders `<div class="sinflow__viewport-portal">` with the same `translate(x, y) scale(zoom)` as the viewport, a zero-size box above the nodes, so it never covers the pane. Position each child with `position: absolute` and a `transform: translate(x, y)` in flow units. Pointer input on its content does not start canvas gestures.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, ViewportPortal } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[]} defaultViewport={{ x: 10, y: 20, zoom: 2 }}>
+      <ViewportPortal>
+        <div style="position:absolute;transform:translate(100px,50px)">note</div>
+      </ViewportPortal>
+    </SinFlow>
+  )),
+  document.body,
+);
+console.log(document.querySelector(".sinflow__viewport-portal")?.getAttribute("style")); // transform: translate(10px,20px) scale(2);
+```
+
+## Pitfalls
+
+- Children without `position: absolute` stack from the flow origin.
+- It is not a DOM portal: it renders where it is, inside the flow's root.
+
+## Related
+
+- [panel](llms.panel.txt): content that does not move with the flow

@@ -1,0 +1,50 @@
+# sinflow — store/z-index
+
+> Source: src/store/z-index.ts · Import: internal (not exported) · Types: dist/store/z-index.d.ts
+
+## Purpose
+
+The z-index nodes and edges are drawn with, per `zIndexMode`.
+
+## API
+
+- `SELECTED_Z` (internal): `1000`, how far selection lifts a node or an edge.
+- `ZIndexSettings` (internal type): `{ mode, elevateNodesOnSelect, elevateEdgesOnSelect }`, what `store.zIndexSettings()` returns.
+- `nodeZIndex(node, lookup, settings)` (internal; `InternalNode.z`): the node's z. `manual`: `zIndex` (default 0). `basic`: plus `SELECTED_Z` while selected when `elevateNodesOnSelect`. `auto`: as `basic`, then down the parent chain each child is at least its parent's z + 1, so children stay above their sub flow's parent and a selected parent lifts them with it. A missing parent or a cycle ends the chain.
+- `EdgeEndZ` (internal type): `{ z, inSubFlow }`, one end node's drawn z and whether it has a parent.
+- `edgeZIndex(edge, source, target, settings)` (internal; the edge renderer): `zIndex` (default 0), plus `SELECTED_Z` while selected when `elevateEdgesOnSelect` (not in `manual`); in `auto`, at least the z of each end inside a sub flow.
+
+## How it works
+
+Nodes and edges share one stacking context, the viewport. Each node wrapper carries `z-index: InternalNode.z`, and each edge its own `<svg class="sinflow__edge-layer">` with the edge's z. Edges come first in the DOM, so at equal z an edge is under the nodes: in `auto` an edge between two children of a group is raised to their z, above the group and under the children.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow
+      zIndexMode="auto"
+      defaultNodes={[
+        { id: "g", type: "group", position: { x: 0, y: 0 }, data: {}, width: 300, height: 200 },
+        { id: "a", parentId: "g", position: { x: 20, y: 20 }, data: { label: "A" } },
+      ]}
+    />
+  )),
+  document.body,
+);
+console.log(document.querySelector('[data-id="a"]')?.getAttribute("style")?.includes("z-index: 1")); // true
+```
+
+## Pitfalls
+
+- `basic` (the default) does not lift sub flows: a child with the same `zIndex` as its group is drawn above it only because it comes later in the DOM, and an edge between children is drawn under the group. Use `auto` for groups with edges inside.
+- A selected node is drawn 1000 above its `zIndex`; to keep a node above everything even while others are selected, give it a `zIndex` over 1000 or turn `elevateNodesOnSelect` off.
+
+## Related
+
+- [flow-store](llms.flow-store.txt), [../components/llms.node-renderer.txt](../components/llms.node-renderer.txt), [../components/llms.edge-renderer.txt](../components/llms.edge-renderer.txt), [../types/llms.display.txt](../types/llms.display.txt)

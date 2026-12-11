@@ -1,0 +1,55 @@
+# sinflow — plugins/minimap
+
+> Source: src/plugins/minimap.tsx · Import: sinflow · Types: dist/plugins/minimap.d.ts
+
+## Purpose
+
+`MiniMap` shows the whole flow small in a panel, with a mask over what the pane does not show; it can pan and zoom the flow.
+
+## API
+
+- `MiniMap<N>` (public): generic component (`<MiniMap<AppNode> …/>` types the node callbacks). Put it inside `SinFlow`.
+- `MiniMapProps<N>` (public): `width` (200), `height` (150), `nodeColor`, `nodeStrokeColor`, `nodeClassName` (each a string or `(node) => string`), `nodeBorderRadius` (5), `nodeStrokeWidth` (2), `nodeComponent` (`SinwanComponent<MiniMapNodeProps>`), `bgColor`, `maskColor`, `maskStrokeColor`, `maskStrokeWidth`, `position` (`"bottom-right"`), `onClick(event, flowPosition)`, `onNodeClick(event, node)`, `pannable`, `zoomable`, `inversePan`, `zoomStep` (1: the canvas wheel speed), `offsetScale` (5 px margin), `ariaLabel` (default `ariaLabelConfig["minimap.ariaLabel"]`, "Mini Map"), `class`, `style`.
+- `MiniMapNodeLook<N>` (public type): `string | ((node) => string) | undefined`.
+- `MiniMapNode` (internal): the default node, a rounded `<rect class="sinflow__minimap-node" data-id>`.
+- `visibleRect(viewport, pane)`, `unionRect(rects)`, `miniMapViewBox(content, width, height, offsetScale)`, `maskPath(viewBox, visible)`, `flowPerPixel(viewBox, size)` (internal): the geometry.
+
+## How it works
+
+The `viewBox` covers the visible nodes (hidden and unmeasured ones are left out) and the part of the flow the pane shows, centered at the element's aspect ratio. The mask is an even-odd path: a large rectangle with the visible part cut out; it appears once the pane has a size. With `pannable`, dragging moves the view the way the mask moves (`inversePan` flips it) and reports `onMoveStart`/`onMove`/`onMoveEnd`; with `zoomable`, the wheel zooms the flow around the pane center (the svg gets `nowheel`, so the canvas does not zoom too). Clicks right after a pan are not reported. Colors come from `--sinflow-minimap-*` variables unless the color props are given.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { MiniMap, SinFlow, type Node } from "sinflow";
+
+type Task = Node<{ done: boolean }, "task">;
+const nodes: Task[] = [
+  { id: "a", type: "task", position: { x: 0, y: 0 }, width: 100, height: 40, data: { done: true } },
+  { id: "b", type: "task", position: { x: 200, y: 100 }, width: 100, height: 40, data: { done: false } },
+];
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={nodes}>
+      <MiniMap<Task> pannable zoomable nodeColor={(node) => (node.data.done ? "green" : "gray")} />
+    </SinFlow>
+  )),
+  document.body,
+);
+const rects = [...document.querySelectorAll(".sinflow__minimap-node")];
+console.log(rects.map((rect) => rect.getAttribute("style")).join(" | ")); // fill: green; stroke-width: 2; | fill: gray; stroke-width: 2;
+console.log(document.querySelector(".sinflow__minimap-svg")?.getAttribute("class")); // sinflow__minimap-svg nowheel pannable
+```
+
+## Pitfalls
+
+- A node shows only once it has a size (measured, or `width`/`height` on the node).
+- `nodeComponent` must render SVG and keep `onClick` if you want `onNodeClick`.
+- Without `zoomable`, the wheel over the minimap zooms the canvas like anywhere else.
+
+## Related
+
+- [panel](llms.panel.txt), [../types/llms.plugins.txt](../types/llms.plugins.txt): `MiniMapNodeProps`, [../hooks/llms.use-on-change.txt](../hooks/llms.use-on-change.txt): viewport moves

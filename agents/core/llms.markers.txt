@@ -1,0 +1,58 @@
+# sinflow/core — markers
+
+> Source: src/core/markers.ts · Import: internal (not exported from sinflow/core) · Types: dist/core/markers.d.ts
+
+## Purpose
+
+Ids and definitions for edge arrowheads, shared by every edge that uses the same marker.
+
+## API
+
+- `getMarkerId(marker, flowId)` (internal; the edge renderer): a string marker is used as given (the id of your own `<marker>`); an `EdgeMarker` gets `<flowId>__<type>-<color>-<width>-<height>-<units>-<orient>-<strokeWidth>` with unsafe characters replaced; `undefined` for none or "".
+- `collectMarkers(edges, flowId)` (internal): each distinct `EdgeMarker` of `markerStart`/`markerEnd`, once, in first-use order, as `MarkerDefinition`s.
+- `MarkerDefinition` (internal type): `{ id, marker }`.
+
+## How it works
+
+The flow id prefix keeps two flows on one page from sharing (and restyling) each other's markers. Equal markers produce equal ids, so one definition serves every edge that uses it.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { MarkerType, SinFlow, type Node } from "sinflow";
+
+const node = (id: string, y: number): Node => ({
+  id,
+  type: "group",
+  position: { x: 0, y },
+  data: {},
+  handles: [
+    { type: "source", position: "bottom", x: 0, y: 0 },
+    { type: "target", position: "top", x: 0, y: 0 },
+  ],
+});
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[node("a", 0), node("b", 100), node("c", 200)]}
+      defaultEdges={[
+        { id: "ab", source: "a", target: "b", markerEnd: { type: MarkerType.ArrowClosed } },
+        { id: "bc", source: "b", target: "c", markerEnd: { type: MarkerType.ArrowClosed } },
+      ]}
+    />
+  )),
+  document.body,
+);
+console.log(document.querySelectorAll("marker").length); // 1
+```
+
+## Pitfalls
+
+- A string marker must be the id of a `<marker>` you render yourself (for example in an edge component's SVG); the flow does not create it.
+
+## Related
+
+- [../components/llms.edge-renderer.txt](../components/llms.edge-renderer.txt), [../types/llms.edges.txt](../types/llms.edges.txt)

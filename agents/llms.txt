@@ -1,0 +1,122 @@
+# sinflow
+
+> Node-based graph editors for Sinwan: the React Flow API rebuilt on fine-grained signals. 1.0.0 ships the pure core (edge paths, graph queries, bounds, change helpers), the type model, the reactive store with `SinFlowProvider` and the hooks, the `SinFlow` canvas with node and edge types, `Handle`, `BaseEdge` and measurement, and the interactions: pan and zoom, node drag, box and click selection, connect and reconnect, and keyboard delete, with their hooks; the plugins `Background`, `Controls`, `MiniMap`, `Panel` and `ViewportPortal`; and the overlays `NodeToolbar`, `EdgeToolbar`, `NodeResizer`, `NodeResizeControl`, `EdgeLabelRenderer` and `EdgeText`; keyboard access (focusable nodes and edges, Enter/Space/Escape, arrow moves announced in a live region, `ariaLabelConfig`), `colorMode`, `zIndexMode`, touch pinch zoom and `onlyRenderVisibleElements`. Read "Rules" before writing sinflow code.
+
+These files describe the `sinflow` package for coding agents. Each file under `agents/` documents one source file (`agents/<dir>/llms.<name>.txt` ↔ `src/<dir>/<name>.ts(x)`), and every `dist/*.d.ts` names its doc in its first line. Sinwan itself is documented in `node_modules/sinwan/agents/llms.txt`.
+
+## Rules
+
+- **Three module entries and a stylesheet**: `sinflow` (everything), `sinflow/core` (pure functions, no Sinwan import), `sinflow/types` (the type model), `sinflow/style.css`. [index](llms.index.txt), [core](core/llms.index.txt), [types](types/llms.index.txt)
+- **`sinflow/core` and `sinflow/types` never import Sinwan**: the build fails if their `dist/` output does. [core](core/llms.index.txt)
+- **Type each node kind**: `Node<Data, "kind">` per kind, a union for the app (`type AppNode = TaskNode | NoteNode`), and narrow on `node.type`. Declare data shapes with `type`, not `interface`. [nodes](types/llms.nodes.txt)
+- **Helpers never mutate**: `addEdge`, `reconnectEdge`, `applyNodeChanges` and `applyEdgeChanges` return new arrays and keep unchanged items by identity. [changes](core/llms.changes.txt), [edges](core/llms.edges.txt)
+- **Edge paths return tuples**: `const [path, labelX, labelY] = getBezierPath(...)`. Pass the handle sides; the defaults are bottom to top. Inside an edge component keep the tuple live, `const edge = computed(() => getBezierPath(props))` and `edge.value[0]` in JSX: destructuring in the component body reads it once, and the edge stays where it was drawn while its nodes move (SW110 with sinwan-compiler 2.0.2). [bezier](core/llms.bezier.txt), [smooth-step](core/llms.smooth-step.txt)
+- **Guards narrow your own unions**: `elements.filter(isNode)` gives your node type; on `unknown` they give `Node`. [guards](core/llms.guards.txt)
+- **Every write is a change**: interactions and `useSinFlow()` methods produce `NodeChange`/`EdgeChange`s. Uncontrolled (`defaultNodes`), the store applies them; controlled (`nodes` + `onNodesChange`, usually from `useNodesState`), only the app does. [flow-store](store/llms.flow-store.txt), [use-state](hooks/llms.use-state.txt)
+- **Nodes never remount while they change**: the store keeps one `InternalNode` per id and one signal per node; key lists by id and read `internalNode.node()` where it is used. [collection](store/llms.collection.txt)
+- **Hooks return `Computed`s and need a provider**: call them at the top of a component under `SinFlowProvider` (or `SinFlow`), read `.value` in JSX. [context](hooks/llms.context.txt), [use-store](hooks/llms.use-store.txt)
+- **Render with `<SinFlow>` in a sized parent and import `sinflow/style.css`**: controlled (`nodes={nodes.value} onNodesChange={onNodesChange}` from `useNodesState`) or uncontrolled (`defaultNodes`). [sin-flow](components/llms.sin-flow.txt)
+- **Custom nodes and edges**: `nodeTypes={{ task: TaskCard }}` with `cc<NodeProps<TaskNode>>`, define the map at module level; put `<Handle type position id?>` in node components; draw edges with `BaseEdge` and a path helper. [types](components/llms.types.txt), [handle](components/llms.handle.txt), [base-edge](components/llms.base-edge.txt)
+- **Edges wait for measured handles**: they appear once both nodes' handles are measured (or declared in `node.handles`); after changing handles without a size change, call `useUpdateNodeInternals()(id)`. [node-renderer](components/llms.node-renderer.txt), [use-internal-node](hooks/llms.use-internal-node.txt)
+- **Interactions are props, all on by default**: `nodesDraggable`, `elementsSelectable`, `nodesConnectable`, `panOnDrag`, `zoomOnScroll`, `deleteKeyCode` and the rest of `InteractionProps`; each gesture ends in changes, so a controlled flow must pass `onNodesChange`/`onEdgesChange` and `onConnect` (usually `addEdge`) to see them. [controller](interaction/llms.controller.txt), [sin-flow](components/llms.sin-flow.txt)
+- **Validate in `isValidConnection`, not after**: it decides the line's `valid`/`invalid` class and whether `onConnect` runs. `connectionMode: "loose"` lets a source handle connect to a source handle. [connection](interaction/llms.connection.txt), [interaction types](types/llms.interaction.txt)
+- **Deleting is async and can be vetoed**: `deleteElements` and the delete key await `onBeforeDelete` (`false` cancels, an object replaces the set). [instance](store/llms.instance.txt)
+- **Never stop propagation to block a gesture**: Sinwan delegates events, so mark the element instead: `nodrag` (no node drag), `nopan` (no pointer gesture at all), `nowheel` (the wheel scrolls it instead of zooming). Key shortcuts are ignored while typing in an input. [controller](interaction/llms.controller.txt)
+- **Plugins go inside `<SinFlow>`**: `Background`, `Controls`, `MiniMap`, `Panel` and `ViewportPortal` read the flow's store, so they need it above them. Everything they draw is themed with `--sinflow-*` CSS variables. [panel](plugins/llms.panel.txt), [background](plugins/llms.background.txt)
+- **The Controls lock is store state, not your props**: `store.interactive()` false turns off dragging, connecting and selecting on top of `nodesDraggable` etc.; read `store.nodesDraggable()` (and the others) for the effective value. [controls](plugins/llms.controls.txt), [flow-store](store/llms.flow-store.txt)
+- **Toolbars and resizers go in node components**: `NodeToolbar` and `NodeResizer` belong to the node they are rendered in (or take `nodeId`); `EdgeToolbar` needs `edgeId`. Toolbars render above the canvas and keep their size at any zoom. [node-toolbar](overlays/llms.node-toolbar.txt), [node-resizer](overlays/llms.node-resizer.txt)
+- **HTML labels for custom edges go through `EdgeLabelRenderer`**: an edge component is SVG; the renderer portals HTML into a label layer. Interactive labels need `pointer-events: all` and `nopan`. [edge-label-renderer](overlays/llms.edge-label-renderer.txt), [edge-text](components/llms.edge-text.txt)
+- **Sinwan is a peer** (`>=2.7.3 <3.0.0`, compiled with sinwan-compiler 2.x): install one copy of `sinwan`; a nested copy gives sinflow signals the app does not share. [index](llms.index.txt)
+- **Accessible by default**: nodes and edges are focusable (`tabindex`, `role`, a description), Enter/Space select, Escape deselects, arrows move the selection and a live region announces it. Translate the texts with `ariaLabelConfig`; turn keys off with `disableKeyboardA11y`, focus with `nodesFocusable`/`edgesFocusable` or a node's `focusable`. [controller](interaction/llms.controller.txt), [a11y](types/llms.a11y.txt)
+- **Client-side only**: `SinFlow` measures its pane, nodes and handles in the browser (edges wait for measured handles), so render it on the client; on a server it would draw nodes without edges. `sinflow/core` and `sinflow/types` run anywhere. [sin-flow](components/llms.sin-flow.txt)
+- **Names**: Sinwan names only (`SinFlow`, `SinFlowProvider`, `useSinFlow`); React Flow names are not exported as aliases.
+
+## Entries
+
+- [index](llms.index.txt): `sinflow`, the main entry
+- [core](core/llms.index.txt): `sinflow/core`, pure utilities
+- [types](types/llms.index.txt): `sinflow/types`, the type model
+
+## Core
+
+- [bezier](core/llms.bezier.txt): `getBezierPath`, `getSimpleBezierPath`
+- [straight](core/llms.straight.txt): `getStraightPath`
+- [smooth-step](core/llms.smooth-step.txt): `getSmoothStepPath`
+- [edges](core/llms.edges.txt): `addEdge`, `reconnectEdge`
+- [graph](core/llms.graph.txt): `getOutgoers`, `getIncomers`, `getConnectedEdges`
+- [guards](core/llms.guards.txt): `isNode`, `isEdge`, `NodeOf`, `EdgeOf`
+- [bounds](core/llms.bounds.txt): `getNodesBounds`, `getViewportForBounds`
+- [changes](core/llms.changes.txt): `applyNodeChanges`, `applyEdgeChanges`
+- [edge-center](core/llms.edge-center.txt), [edge-position](core/llms.edge-position.txt), [markers](core/llms.markers.txt): internal helpers
+
+## Types
+
+- [geometry](types/llms.geometry.txt): `Position`, `XYPosition`, `Rect`, `Viewport`, extents and origins
+- [nodes](types/llms.nodes.txt): `Node`, `NodeHandle`, `Handle`
+- [edges](types/llms.edges.txt): `Edge`, `Connection`, `MarkerType`, `ConnectionLineType`, `EdgePathResult`
+- [changes](types/llms.changes.txt): `NodeChange`, `EdgeChange` and their members
+- [interaction](types/llms.interaction.txt): `ConnectionMode`, `SelectionMode`, `PanOnScrollMode`, `ConnectionState`, the event handler types
+- [display](types/llms.display.txt): `ColorMode`, `ColorModeClass`, `ZIndexMode`
+- [a11y](types/llms.a11y.txt): `AriaLabelConfig`, `AriaLiveMessageParams`, `ArrowDirection`, `DomAttributes`
+- [plugins](types/llms.plugins.txt): `BackgroundVariant`, `PanelPosition`, `MiniMapNodeProps`
+- [overlays](types/llms.overlays.txt): `Align`, `ResizeParams`, `ResizeControlVariant`, `ControlPosition`, the resize callbacks
+- [store](types/llms.store.txt): `InternalNode`, `SinFlowInstance`, `FitViewOptions`, `SinFlowJsonObject` and the handler types
+
+## Canvas and components
+
+- [sin-flow](components/llms.sin-flow.txt): `SinFlow`, `SinFlowProps`
+- [types](components/llms.types.txt): `NodeProps`, `NodeTypes`, `EdgeProps`, `EdgeTypes`, `OnInit`, `OnError`, `ConnectionLineComponent`
+- [handle](components/llms.handle.txt): `Handle`
+- [base-edge](components/llms.base-edge.txt): `BaseEdge`
+- [node-id](components/llms.node-id.txt): `useNodeId`
+- [node-renderer](components/llms.node-renderer.txt), [edge-renderer](components/llms.edge-renderer.txt): internal, how nodes and edges are drawn and measured
+- [builtin-nodes](components/llms.builtin-nodes.txt), [builtin-edges](components/llms.builtin-edges.txt), [resolve](components/llms.resolve.txt): internal, the built-in types and type lookup
+- [color-mode](components/llms.color-mode.txt): internal, `colorMode` to the root's palette class
+- [dom-attributes](components/llms.dom-attributes.txt): internal, `domAttributes` on node and edge elements
+
+## Interaction
+
+- [controller](interaction/llms.controller.txt): `InteractionProps`, how pointer, wheel and key input become changes
+- [math](interaction/llms.math.txt), [keys](interaction/llms.keys.txt), [connection](interaction/llms.connection.txt), [selection](interaction/llms.selection.txt): internal helpers
+- [connection-line](components/llms.connection-line.txt): the line drawn while connecting, `connectionLineComponent`
+- [interaction types](types/llms.interaction.txt): `ConnectionMode`, `SelectionMode`, `PanOnScrollMode`, `ConnectionState`, the handler types
+
+## Plugins
+
+- [panel](plugins/llms.panel.txt): `Panel`
+- [viewport-portal](plugins/llms.viewport-portal.txt): `ViewportPortal`
+- [background](plugins/llms.background.txt): `Background`
+- [controls](plugins/llms.controls.txt): `Controls`, `ControlButton`
+- [minimap](plugins/llms.minimap.txt): `MiniMap`
+- [plugin types](types/llms.plugins.txt): `BackgroundVariant`, `PanelPosition`, `MiniMapNodeProps`
+
+## Overlays
+
+- [node-toolbar](overlays/llms.node-toolbar.txt): `NodeToolbar`
+- [edge-toolbar](overlays/llms.edge-toolbar.txt): `EdgeToolbar`
+- [node-resizer](overlays/llms.node-resizer.txt): `NodeResizer`, `NodeResizeControl`
+- [edge-label-renderer](overlays/llms.edge-label-renderer.txt): `EdgeLabelRenderer`
+- [edge-text](components/llms.edge-text.txt): `EdgeText`
+- [geometry](overlays/llms.geometry.txt): internal, toolbar placement and resize math
+- [overlay types](types/llms.overlays.txt): `Align`, `ResizeParams`, `ResizeControlVariant`, the resize callbacks
+
+## Store and hooks
+
+- [provider](hooks/llms.provider.txt): `SinFlowProvider`
+- [context](hooks/llms.context.txt): `useStoreApi`
+- [use-store](hooks/llms.use-store.txt): `useStore`, `useNodes`, `useEdges`, `useViewport`, `useNodesData`, `useSinFlow`
+- [use-state](hooks/llms.use-state.txt): `useNodesState`, `useEdgesState`
+- [use-internal-node](hooks/llms.use-internal-node.txt): `useInternalNode`, `useNodesInitialized`, `useUpdateNodeInternals`
+- [use-connection](hooks/llms.use-connection.txt): `useConnection`, `useHandleConnections`, `useNodeConnections`
+- [use-key-press](hooks/llms.use-key-press.txt): `useKeyPress`
+- [use-on-change](hooks/llms.use-on-change.txt): `useOnSelectionChange`, `useOnViewportChange`
+- [flow-store](store/llms.flow-store.txt): `FlowStore`, `FlowStoreOptions`, the change path
+- [instance](store/llms.instance.txt): what `useSinFlow()` does
+- [collection](store/llms.collection.txt), [diff](store/llms.diff.txt), [viewport](store/llms.viewport.txt): internal
+- [z-index](store/llms.z-index.txt): internal, how `zIndexMode` stacks nodes and edges
+- [aria-labels](store/llms.aria-labels.txt): internal, the default `AriaLabelConfig` texts
+- [visibility](store/llms.visibility.txt): internal, what `onlyRenderVisibleElements` draws
+
+## Not documented yet
+
+Nothing: every source file has a doc.

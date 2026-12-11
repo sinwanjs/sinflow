@@ -1,0 +1,52 @@
+# sinflow — overlays/node-toolbar
+
+> Source: src/overlays/node-toolbar.tsx · Import: sinflow · Types: dist/overlays/node-toolbar.d.ts
+
+## Purpose
+
+`NodeToolbar` shows buttons next to a node (or around several) that follow it and the view but do not scale with the zoom.
+
+## API
+
+- `NodeToolbar` (public): component. Put it in a node component (it belongs to that node), or anywhere in `SinFlow` with `nodeId`.
+- `NodeToolbarProps` (public): `nodeId` (one id or several; default the node it is rendered in), `isVisible` (default: while its node is the only selected node), `position` (`Position`, default top), `offset` (10 px), `align` (`Align`, default center), `class`, `style`, `children`.
+
+## How it works
+
+It computes the box of its nodes (several: the box around them) in pane pixels and renders `<div class="sinflow__node-toolbar" data-id>` through a `Portal` into the canvas's overlay layer, with a `transform` that places it outside that box. It is outside the viewport, so pointer input on it never drags, selects or pans. Hidden or missing nodes are left out; with none left it renders nothing. Without a canvas (a `SinFlowProvider` alone) there is no overlay layer and it renders nothing.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { nextTick } from "sinwan/reactivity";
+import { mount } from "sinwan/renderer";
+import { NodeToolbar, Position, SinFlow, type NodeProps } from "sinflow";
+
+const Card = cc<NodeProps>((props) => (
+  <>
+    <span>{props.id}</span>
+    <NodeToolbar position={Position.Bottom}>
+      <button>delete</button>
+    </NodeToolbar>
+  </>
+));
+
+mount(
+  cc(() => <SinFlow defaultNodes={[{ id: "a", type: "card", position: { x: 0, y: 0 }, width: 100, height: 40, selected: true, data: {} }]} nodeTypes={{ card: Card }} />),
+  document.body,
+);
+await nextTick();
+const toolbar = document.querySelector(".sinflow__overlay .sinflow__node-toolbar");
+console.log(toolbar?.textContent, toolbar?.getAttribute("style")); // delete transform: translate(50px,50px) translate(-50%,0);
+```
+
+## Pitfalls
+
+- By default it shows only while exactly one node, its own, is selected; pass `isVisible` to control it yourself.
+- Inside a node it appears one tick after the canvas mounts (the overlay layer is created after the nodes); read the DOM after `await nextTick()`.
+- It is portaled out of the node: CSS of the node component does not reach it; style it with `class`/`style`.
+
+## Related
+
+- [edge-toolbar](llms.edge-toolbar.txt), [geometry](llms.geometry.txt), [../types/llms.overlays.txt](../types/llms.overlays.txt): `Align`

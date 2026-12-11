@@ -1,0 +1,52 @@
+# sinflow — components/handle
+
+> Source: src/components/handle.tsx · Import: sinflow · Types: dist/components/handle.d.ts
+
+## Purpose
+
+`Handle` marks where edges attach to a node: put one per connection point inside a node component.
+
+## API
+
+- `Handle` (public): component, and also the type of a measured handle (the same type as `Handle` in `sinflow/types`).
+- `HandleProps` (public): `type` (`"source" | "target"`), `position` (side), `id` (needed when a node has several handles of one type), `isConnectable` (default true), `class`, `style`, `children`.
+- `connectingClass(connection, nodeId, type, id)` (internal; `Handle`): the classes a handle gets while a connection is drawn: `connectingfrom` on the start handle of a drag or a click-to-connect, `connectingto` on the snapped target, plus `valid` or `invalid`.
+
+## How it works
+
+It renders `<div class="sinflow__handle sinflow__handle-<side> sinflow__handle-<type> connectable">` with `data-handletype`, `data-handlepos`, `data-handleid`, `data-nodeid` and `aria-label` (`ariaLabelConfig["handle.ariaLabel"]`, "Handle"). The node wrapper finds these elements when it measures, so edges attach to the middle of the handle's side. The stylesheet places it on its side of the node. A connectable handle shows a crosshair cursor and a ring on hover; while a connection is drawn the start handle keeps the ring and the target turns green (`valid`) or red (`invalid`), from `--sinflow-connection-valid`/`--sinflow-connection-invalid`. Style `.connectingto.valid` etc. to change it.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { Handle, Position, SinFlow, type NodeProps } from "sinflow";
+
+const Splitter = cc<NodeProps>(() => (
+  <>
+    <Handle type="target" position={Position.Left} />
+    <Handle type="source" position={Position.Right} id="yes" />
+    <Handle type="source" position={Position.Bottom} id="no" />
+  </>
+));
+
+mount(
+  cc(() => <SinFlow defaultNodes={[{ id: "s", type: "split", position: { x: 0, y: 0 }, data: {} }]} nodeTypes={{ split: Splitter }} />),
+  document.body,
+);
+console.log([...document.querySelectorAll(".sinflow__handle")].map((h) => h.getAttribute("data-handleid") || "-").join(",")); // -,yes,no
+```
+
+Edges choose a handle with `sourceHandle: "yes"`; without one they use the first handle of the type.
+
+## Pitfalls
+
+- Several handles of one type need distinct `id`s, and edges must name them (`sourceHandle`/`targetHandle`); an unknown id is reported as `edge-handle-missing`.
+- Adding or moving handles without the node changing size is not measured automatically: call `useUpdateNodeInternals()(nodeId)` afterwards.
+- A `Handle` outside a node has `data-nodeid=""` and is never measured.
+
+## Related
+
+- [node-renderer](llms.node-renderer.txt): measurement
+- [../hooks/llms.use-internal-node.txt](../hooks/llms.use-internal-node.txt): `useUpdateNodeInternals`

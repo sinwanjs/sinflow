@@ -1,0 +1,49 @@
+# sinflow — components/builtin-edges
+
+> Source: src/components/builtin-edges.tsx · Import: internal (used by type key) · Types: dist/components/builtin-edges.d.ts
+
+## Purpose
+
+The edge types every flow knows, used when an edge's `type` is not in `edgeTypes`.
+
+## API
+
+- `BezierEdge` (internal; type `"default"`, also for edges without `type`): `getBezierPath`.
+- `SimpleBezierEdge` (internal; `"simplebezier"`), `StraightEdge` (`"straight"`), `SmoothStepEdge` (`"smoothstep"`), `StepEdge` (`"step"`, square corners).
+- `BUILTIN_EDGE_TYPES` (internal; `resolveEdgeType`): the map above.
+- `createPathEdge(getPath)` (internal; builds the built-ins): an edge component drawing `BaseEdge` with the path, label point, label, markers, interaction width, class and style.
+
+## How it works
+
+Each built-in computes its path tuple in a `computed` over its live props, so it follows both ends and the label sits at the helper's label point.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, type Node } from "sinflow";
+
+const box = (id: string, y: number): Node => ({
+  id,
+  position: { x: 0, y },
+  data: {},
+  type: "group",
+  handles: [
+    { type: "source", position: "bottom", x: 50, y: 40, width: 0, height: 0 },
+    { type: "target", position: "top", x: 50, y: 0, width: 0, height: 0 },
+  ],
+});
+
+mount(cc(() => <SinFlow defaultNodes={[box("a", 0), box("b", 140)]} defaultEdges={[{ id: "e", type: "step", source: "a", target: "b" }]} />), document.body);
+console.log(document.querySelector(".sinflow__edge-path")?.getAttribute("d")); // M50 40L50 60L50 90L50 120L50 140
+```
+
+## Pitfalls
+
+- `"default"` is the bezier edge, as in React Flow; `ConnectionLineType.Bezier` is the same string.
+
+## Related
+
+- [base-edge](llms.base-edge.txt), [resolve](llms.resolve.txt)
+- [../core/llms.smooth-step.txt](../core/llms.smooth-step.txt)

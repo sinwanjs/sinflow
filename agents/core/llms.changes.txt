@@ -1,0 +1,46 @@
+# sinflow/core — changes
+
+> Source: src/core/changes.ts · Import: sinflow/core (also sinflow) · Types: dist/core/changes.d.ts
+
+## Purpose
+
+Apply node and edge changes to arrays: the array form of what the flow store does with signals, for controlled flows and for code outside a flow (tests, servers, workers).
+
+## API
+
+- `applyNodeChanges(changes, nodes): N[]` (public): a new array with every change applied in order. Handles `add` (at `index` or appended), `remove`, `replace`, `select`, `position` (sets `position` and `dragging` when given) and `dimensions` (sets `measured`, `resizing`, and `width`/`height` when `setAttributes` names them).
+- `applyEdgeChanges(changes, edges): E[]` (public): the same for edges: `add`, `remove`, `replace`, `select`.
+
+## How it works
+
+Changes are grouped by id first, then each item is visited once: an item without changes keeps its identity, a changed one becomes a new object, a removed one is dropped (later changes for it are skipped). Added items are inserted after, in order. Changes for ids not in the list are ignored. Inputs are never mutated.
+
+## Examples
+
+```ts
+import { applyNodeChanges, type Node } from "sinflow";
+
+const nodes: Node[] = [
+  { id: "a", position: { x: 0, y: 0 }, data: {} },
+  { id: "b", position: { x: 0, y: 80 }, data: {} },
+];
+const next = applyNodeChanges(
+  [
+    { type: "position", id: "a", position: { x: 40, y: 0 }, dragging: true },
+    { type: "remove", id: "b" },
+    { type: "add", item: { id: "c", position: { x: 0, y: 160 }, data: {} } },
+  ],
+  nodes,
+);
+console.log(next.map((n) => `${n.id}@${n.position.x}`).join(" "), next[0] === nodes[0]); // a@40 c@0 false
+```
+
+## Pitfalls
+
+- An `add` with an `index` counts positions in the result after removals, not in the input.
+- Inside a flow, prefer the store's own change handling (phase 2): replacing node objects on every drag frame remounts the node's row (SW203). These array helpers are for controlled state and code outside a flow.
+
+## Related
+
+- [../types/llms.changes.txt](../types/llms.changes.txt): the change types
+- [edges](llms.edges.txt): `addEdge`, `reconnectEdge`

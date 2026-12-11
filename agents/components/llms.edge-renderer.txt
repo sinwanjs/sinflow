@@ -1,0 +1,50 @@
+# sinflow — components/edge-renderer
+
+> Source: src/components/edge-renderer.tsx · Import: internal (part of `SinFlow`) · Types: dist/components/edge-renderer.d.ts
+
+## Purpose
+
+Draws every edge in one SVG layer under the nodes, with the arrowhead definitions, and reports edges that cannot be drawn.
+
+## API
+
+- `EdgeRenderer` (internal; `SinFlow`): `<svg class="sinflow__edges">` with `<defs>` (one `<marker>` per distinct `EdgeMarker`), then one `<svg class="sinflow__edge-layer" style="z-index:…">` holding a `<g class="sinflow__edge …" data-id>` per drawable edge, keyed by id, then `<svg class="sinflow__edges sinflow__connection-layer">` with the connection line.
+- `visibleEdgePosition(store, edge)` (internal): where to draw the edge, or `null` when an end node is missing or hidden, the edge is hidden, or a handle is not measured yet.
+- `edgeProblem(store, edge)` (internal): `edge-node-missing` for an end node that does not exist, `edge-handle-missing` for a handle id the node's measured handles do not have; `null` otherwise (unmeasured handles are not a problem).
+- `edgeClass(edge)` (internal): `sinflow__edge sinflow__edge-<type>`, `selected`, `animated`.
+- `canReconnect(edge, end, flowAllows)` (internal): whether an end gets a reconnect anchor: the flow allows it (`edgesReconnectable`), and the edge's `reconnectable` is unset, `true`, or that end.
+
+## How it works
+
+Each edge wrapper derives its ends from the two internal nodes' boxes and handles (`getEdgePosition`), so it follows them as they move or resize, resolves the edge type's component and draws it with live `EdgeProps` (markers as `url(#…)`). Problems are reported to `onError` once each, again only if the problem changes. Each reconnectable end gets a transparent `<circle class="sinflow__edge-reconnect" data-end>` of radius `reconnectRadius` (10) at the end point; the connection line (connection-line) is drawn after every edge. Each edge's layer carries its z-index (`edgeZIndex`, [../store/llms.z-index.txt](../store/llms.z-index.txt)), updated in place: the edge's row never remounts when it changes (with `onlyRenderVisibleElements`, an edge whose ends' box leaves the view unmounts: [../store/llms.visibility.txt](../store/llms.visibility.txt)). Markers are referenced across the layers by `url(#…)`. Each `<g>` has `aria-roledescription="edge"`, `aria-label` (`ariaLabel`, else "Edge from <source> to <target>"), `role` (`ariaRole`, else `"group"` while focusable, `"img"` otherwise) and its `domAttributes`; a focusable edge (`focusable`, else `edgesFocusable`) also gets `tabindex="0"` and `aria-describedby`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+const codes: string[] = [];
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}
+      defaultEdges={[{ id: "dangling", source: "a", target: "gone" }]}
+      onError={(code, message) => codes.push(`${code}: ${message}`)}
+    />
+  )),
+  document.body,
+);
+console.log(codes.join("; ")); // edge-node-missing: edge "dangling" points to node "gone", which does not exist
+```
+
+## Pitfalls
+
+- An edge is not drawn until both handles are measured (or declared in `node.handles`); in an environment without layout, declare handles.
+- The edge layer is a 1×1 `<svg>` with `overflow: visible` inside the viewport; give edge paths pointer events through the interaction path, not the layer.
+
+## Related
+
+- [base-edge](llms.base-edge.txt), [builtin-edges](llms.builtin-edges.txt), [resolve](llms.resolve.txt)
+- [../core/llms.edge-position.txt](../core/llms.edge-position.txt), [../core/llms.markers.txt](../core/llms.markers.txt)

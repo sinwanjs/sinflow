@@ -1,0 +1,47 @@
+# sinflow — interaction/keys
+
+> Source: src/interaction/keys.ts · Import: internal · Types: dist/interaction/keys.d.ts
+
+## Purpose
+
+Matching keyboard events against `KeyCode`s, and modifier keys against pointer events.
+
+## API
+
+- `matchesKeyCode(event, keyCode)` (internal; `useKeyPress`, the canvas keys): the event is one of the keys or `+` combinations, compared without case against `key` and `code` (`"Space"` also matches `" "`).
+- `modifierHeld(event, keyCode)` (internal; selection and multi-selection keys): one of the plain modifiers in `keyCode` (`Shift`, `Control`/`Ctrl`, `Alt`, `Meta`) is held.
+- `isEditableTarget(target)` (internal): the target is an input, textarea, select or editable content.
+- `defaultMultiSelectionKey(platform)` (internal): `"Meta"` on Apple platforms, `"Control"` elsewhere.
+- `arrowStep(key)` (internal; keyboard moves): `{ direction, x, y }` for `ArrowUp`/`Down`/`Left`/`Right` (a unit step, `y` down), else `null`.
+
+## How it works
+
+A combination is split on `+`; the last part is the key, the others must all be held.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { useKeyPress } from "sinflow";
+
+let read = () => false;
+mount(
+  cc(() => {
+    const pressed = useKeyPress(["Meta+s", "Control+s"]);
+    read = () => pressed.value;
+    return null;
+  }),
+  document.body,
+);
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "S", ctrlKey: true }));
+console.log(read()); // true
+```
+
+## Pitfalls
+
+- The selection and multi-selection keys are checked on the pointer event's modifier flags, so they must be modifiers; any other key name never matches there.
+
+## Related
+
+- [../hooks/llms.use-key-press.txt](../hooks/llms.use-key-press.txt), [controller](llms.controller.txt)

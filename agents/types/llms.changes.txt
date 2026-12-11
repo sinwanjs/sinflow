@@ -1,0 +1,57 @@
+# sinflow/types — changes
+
+> Source: src/types/changes.ts · Import: sinflow/types (also sinflow) · Types: dist/types/changes.d.ts
+
+## Purpose
+
+The change objects a flow reports for nodes and edges (moved, measured, selected, added, removed, replaced). `applyNodeChanges` and `applyEdgeChanges` apply them; `onNodesChange`/`onEdgesChange` will receive them.
+
+## API
+
+- `NodeChange<N>` (public): union of `NodeAddChange<N>`, `NodeRemoveChange`, `NodeReplaceChange<N>`, `NodeSelectionChange`, `NodePositionChange`, `NodeDimensionChange`, told apart by `type`.
+- `NodeAddChange<N>` (public): `{ type: "add", item, index? }`.
+- `NodeRemoveChange` (public): `{ type: "remove", id }`.
+- `NodeReplaceChange<N>` (public): `{ type: "replace", id, item }`.
+- `NodeSelectionChange` (public): `{ type: "select", id, selected }`.
+- `NodePositionChange` (public): `{ type: "position", id, position?, dragging? }`.
+- `NodeDimensionChange` (public): `{ type: "dimensions", id, dimensions?, resizing?, setAttributes? }`; `setAttributes` (`true`, `"width"`, `"height"`) also writes `width`/`height`.
+- `EdgeChange<E>` (public): union of `EdgeAddChange<E>`, `EdgeRemoveChange`, `EdgeReplaceChange<E>`, `EdgeSelectionChange`.
+- `EdgeAddChange<E>`, `EdgeRemoveChange`, `EdgeReplaceChange<E>`, `EdgeSelectionChange` (public): as for nodes.
+
+## How it works
+
+Discriminated unions on `type`. Every change but `add` names an `id`. The generic parameter makes `add` and `replace` carry your node or edge type, so adding a `NoteNode` to a `NodeChange<TaskNode>[]` is a type error.
+
+## Examples
+
+```ts
+import type { NodeChange } from "sinflow/types";
+
+function describe(change: NodeChange): string {
+  switch (change.type) {
+    case "add":
+      return `add ${change.item.id}`;
+    case "position":
+      return `move ${change.id}`;
+    case "dimensions":
+      return `measure ${change.id}`;
+    case "select":
+      return `${change.selected ? "select" : "deselect"} ${change.id}`;
+    case "remove":
+    case "replace":
+      return `${change.type} ${change.id}`;
+  }
+}
+
+console.log(describe({ type: "select", id: "a", selected: true })); // select a
+```
+
+## Pitfalls
+
+- Switch on `change.type` and cover every case: with `noImplicitReturns`, adding a case to the union later shows every switch that misses it.
+- A position change without `position` only updates `dragging` (drag start and end).
+
+## Related
+
+- [nodes](llms.nodes.txt), [edges](llms.edges.txt)
+- [../core/llms.changes.txt](../core/llms.changes.txt): `applyNodeChanges`, `applyEdgeChanges`

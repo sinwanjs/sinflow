@@ -1,0 +1,62 @@
+# sinflow — plugins/controls
+
+> Source: src/plugins/controls.tsx · Import: sinflow · Types: dist/plugins/controls.d.ts
+
+## Purpose
+
+`Controls` adds zoom in, zoom out, fit view and lock buttons in a panel; `ControlButton` adds your own buttons in the same style.
+
+## API
+
+- `Controls` (public): component. Put it inside `SinFlow`.
+- `ControlsProps` (public): `showZoom`, `showFitView`, `showInteractive` (all default true), `fitViewOptions`, `onZoomIn(event)`, `onZoomOut(event)`, `onFitView(event)`, `onInteractiveChange(interactive)`, `position` (default `"bottom-left"`), `orientation` (`"vertical"` default, or `"horizontal"`), `ariaLabel` (of the toolbar; default `ariaLabelConfig["controls.ariaLabel"]`, "Control Panel"), `class`, `style`, `children` (extra buttons, after the built-in ones).
+- `ControlButton` (public): a `<button type="button" class="sinflow__controls-button">`.
+- `ControlButtonProps` (public): `onClick(event)`, `disabled`, `pressed` (sets `aria-pressed`, for toggle buttons), `title`, `ariaLabel` (defaults to `title`), `class`, `style`, `children`.
+- The built-in buttons take their `title` and `aria-label` from the flow's `ariaLabelConfig` (`controls.zoomIn.ariaLabel` "Zoom In", `controls.zoomOut.ariaLabel` "Zoom Out", `controls.fitView.ariaLabel` "Fit View", `controls.interactive.ariaLabel` "Toggle Interactivity"); the lock button has `aria-pressed="true"` while the flow is locked.
+
+## How it works
+
+The buttons call the flow instance (`zoomIn`/`zoomOut` by ×1.2 around the pane center, `fitView(fitViewOptions)`), then your callback with the click event. Zoom in is disabled at `maxZoom`, zoom out at `minZoom`. The lock flips the store's `interactive` flag: while locked, nodes cannot be dragged, connected or selected, edge ends cannot be reconnected, handles lose their `connectable` class, and `NodeProps.draggable`/`selectable`/`isConnectable` are false. Your `nodesDraggable`/`nodesConnectable`/`elementsSelectable` props are not changed; unlocking restores them. Buttons get `sinflow__controls-zoomin`, `-zoomout`, `-fitview`, `-interactive` classes; colors come from `--sinflow-controls-*` variables.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { ControlButton, Controls, SinFlow, useStoreApi, type FlowStore } from "sinflow";
+
+let store: FlowStore | undefined;
+const Probe = cc(() => {
+  store = useStoreApi();
+  return null;
+});
+const log: string[] = [];
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[]}>
+      <Probe />
+      <Controls onInteractiveChange={(interactive) => log.push(`interactive ${interactive}`)}>
+        <ControlButton title="Save" onClick={() => log.push("save")}>
+          S
+        </ControlButton>
+      </Controls>
+    </SinFlow>
+  )),
+  document.body,
+);
+const click = (selector: string) => document.querySelector(selector)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+click(".sinflow__controls-zoomin");
+click(".sinflow__controls-interactive");
+click("[title=Save]");
+console.log(store?.viewport().zoom, store?.interactive(), log.join(", ")); // 1.2 false interactive false, save
+```
+
+## Pitfalls
+
+- The callbacks take the event (`onZoomIn(event)`), not zero arguments: a zero-argument function on a non-`on` prop would be read as a getter in Sinwan.
+- The lock lives in the store, so it also applies to a `SinFlow` inside the same `SinFlowProvider` after a remount.
+
+## Related
+
+- [panel](llms.panel.txt), [../store/llms.flow-store.txt](../store/llms.flow-store.txt): `interactive`, [../store/llms.instance.txt](../store/llms.instance.txt): zoom and fit

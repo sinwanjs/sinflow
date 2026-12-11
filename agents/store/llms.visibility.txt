@@ -1,0 +1,42 @@
+# sinflow — store/visibility
+
+> Source: src/store/visibility.ts · Import: internal (not exported) · Types: dist/store/visibility.d.ts
+
+## Purpose
+
+Which nodes and edges `onlyRenderVisibleElements` draws.
+
+## API
+
+- `sameItemsOr(previous, next)` (internal; the renderers): `previous` when `next` holds the same items in the same order, else `next`, so an unchanged visible list keeps its identity and the keyed list has nothing to reconcile.
+- `visibleFlowRect(viewport, pane)` (internal; `store.renderArea()`): the pane's area in flow coordinates, or `null` while the pane has no size.
+- `isNodeVisible(node, rect, view)` (internal; the node renderer): the node's box overlaps `view`, or the node is not measured yet, or it is being dragged; always true when `view` is `null`.
+- `isEdgeVisible(source, target, view)` (internal; the edge renderer): the box around both end nodes overlaps `view`, so an edge crossing the view stays drawn while both ends are outside; always true when `view` is `null`.
+
+## How it works
+
+`store.renderArea()` is `null` unless `onlyRenderVisibleElements` is set and the pane is measured, and the renderers draw everything for `null`. With an area, they filter their keyed lists through one cached visibility per node and per edge, so a node change re-checks only that node (and its edges) and a viewport change re-checks each once: a node or edge leaving the view unmounts, and mounts again when it comes back. A node that was never measured is drawn once wherever it is, so its size is known; then it follows the rule. An edge with a missing end node is kept, so its problem is still reported.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+const nodes = Array.from({ length: 1000 }, (_, index) => ({
+  id: `n${index}`,
+  position: { x: (index % 40) * 150, y: Math.floor(index / 40) * 80 },
+  data: { label: `Node ${index}` },
+}));
+mount(cc(() => <SinFlow onlyRenderVisibleElements defaultNodes={nodes} />), document.body);
+```
+
+## Pitfalls
+
+- A node out of view has no element: its component's local state is lost when it scrolls away, `document.querySelector` does not find it, and Tab skips it. Keep state in the node's `data`.
+- The option trades remounting for fewer elements; for a few hundred nodes, drawing everything is usually smoother.
+
+## Related
+
+- [flow-store](llms.flow-store.txt), [../components/llms.node-renderer.txt](../components/llms.node-renderer.txt), [../components/llms.edge-renderer.txt](../components/llms.edge-renderer.txt)

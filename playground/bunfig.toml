@@ -1,0 +1,5 @@
+jsx = "react-jsx"
+jsxImportSource = "sinwan"
+
+[serve.static]
+plugins = ["./sinwan-plugin.ts"]

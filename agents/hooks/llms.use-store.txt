@@ -1,0 +1,63 @@
+# sinflow — hooks/use-store
+
+> Source: src/hooks/use-store.ts · Import: sinflow · Types: dist/hooks/use-store.d.ts
+
+## Purpose
+
+Live reads of the flow for components, and the imperative instance.
+
+## API
+
+- `useStore(selector)` (public): `Computed<T>` of `selector(store)`; re-runs when what the selector read changes.
+- `useNodes<N>()` (public): `Computed<N[]>`, every node; updates on any node change.
+- `useEdges<E>()` (public): `Computed<E[]>`.
+- `useViewport()` (public): `Computed<Viewport>`.
+- `useNodesData<N>(id)` (public): `Computed<N["data"] | null>`; `null` when no node has that id.
+- `useNodesData<N>(ids)` (public): `Computed<NodeDataEntry<N>[]>` in the order of `ids`, skipping missing ones.
+- `NodeDataEntry<N>` (public): `{ id, type, data }`.
+- `useSinFlow<N, E>()` (public): the `SinFlowInstance` (see ../types/llms.store.txt).
+
+## How it works
+
+Every hook calls `useStoreApi()` and (except `useSinFlow`) returns a `computed` created in the component's setup, so it is disposed with the component. Read `.value` in JSX or effects. `useNodesData` reads only the named nodes, so moving another node does not update it.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { flushSync } from "sinwan/reactivity";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useNodesData, useSinFlow, useStore, useViewport } from "sinflow";
+
+const Inspector = cc(() => {
+  const title = useNodesData("a");
+  const count = useStore((store) => store.nodes().length);
+  const viewport = useViewport();
+  const flow = useSinFlow();
+  flow.updateNodeData("a", { title: "Renamed" });
+  flow.setViewport({ x: 10, y: 0, zoom: 1.5 });
+  flushSync();
+  console.log(title.value?.title, count.value, viewport.value.zoom); // Renamed 1 1.5
+  return <p>{title.value?.title}</p>;
+});
+
+mount(
+  cc(() => (
+    <SinFlowProvider defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: { title: "First" } }]}>
+      <Inspector />
+    </SinFlowProvider>
+  )),
+  document.body,
+);
+```
+
+## Pitfalls
+
+- Hooks return `Computed`s: read `.value` where it is used. `const nodes = useNodes().value` in the body is a one-time copy.
+- `useNodes()` updates on every node change, every drag frame included: for one node's data use `useNodesData`, for one number use `useStore`.
+- The type parameter is not checked: `useNodes<TaskNode>()` trusts that the flow holds `TaskNode`s.
+
+## Related
+
+- [context](llms.context.txt), [use-state](llms.use-state.txt)
+- [../store/llms.instance.txt](../store/llms.instance.txt)

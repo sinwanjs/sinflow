@@ -1,0 +1,45 @@
+# sinflow — components/connection-line
+
+> Source: src/components/connection-line.tsx · Import: internal (part of the edge layer; types `ConnectionLineComponent`, `ConnectionLineComponentProps` are public, see types) · Types: dist/components/connection-line.d.ts
+
+## Purpose
+
+Draws the line shown while a connection is being made: the default path of `connectionLineType`, or your `connectionLineComponent`.
+
+## API
+
+- `ConnectionLine` (internal; the edge renderer): renders `<g class="sinflow__connection">` while a connection is in progress.
+- `DefaultConnectionLine` (internal): `<path class="sinflow__connection-path [valid|invalid]">`.
+- `connectionPath(props)` (internal): the path of the line for each `ConnectionLineType` (`default` bezier, `straight`, `step`, `smoothstep`, `simplebezier`).
+
+## How it works
+
+`Show` mounts the line once per gesture; it reads the gesture's starting state in its setup and follows the store from there, so a custom component is mounted once and receives live props on every move (`fromX/fromY` at the start handle, `toX/toY` at the pointer or the snapped handle, `connectionStatus` `"valid"`, `"invalid"` or `null`). The free end points away from the start handle's side until it snaps.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, type ConnectionLineComponentProps, type Node } from "sinflow";
+
+const Line = cc<ConnectionLineComponentProps>((props) => (
+  <path class="my-line" d={`M${props.fromX},${props.fromY} L${props.toX},${props.toY}`} />
+));
+const node: Node = { id: "a", position: { x: 0, y: 0 }, data: {}, handles: [{ type: "source", position: "bottom", x: 45, y: 36, width: 10, height: 8 }] };
+
+mount(cc(() => <SinFlow defaultNodes={[node]} connectionLineComponent={Line} />), document.body);
+const event = (type: string, x: number, y: number) => new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1 });
+document.querySelector(".sinflow__handle-source")?.dispatchEvent(event("pointerdown", 50, 40));
+window.dispatchEvent(event("pointermove", 90, 120));
+await Promise.resolve();
+console.log(document.querySelector(".my-line")?.getAttribute("d")); // M50,44 L90,120
+```
+
+## Pitfalls
+
+- Style the default line through `connectionLineStyle` or the `.sinflow__connection-path` classes (`.valid`, `.invalid`); the stylesheet colors them with `--sinflow-connection-valid`/`--sinflow-connection-invalid`.
+
+## Related
+
+- [edge-renderer](llms.edge-renderer.txt), [types](llms.types.txt), [../interaction/llms.controller.txt](../interaction/llms.controller.txt)

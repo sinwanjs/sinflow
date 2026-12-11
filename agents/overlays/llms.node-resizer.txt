@@ -1,0 +1,61 @@
+# sinflow — overlays/node-resizer
+
+> Source: src/overlays/node-resizer.tsx · Import: sinflow · Types: dist/overlays/node-resizer.d.ts
+
+## Purpose
+
+`NodeResizer` puts resize lines and handles around a node; `NodeResizeControl` is one control, for custom resize UIs.
+
+## API
+
+- `NodeResizer` (public): four side lines and four corner handles. Put it in a node component.
+- `NodeResizerProps` (public): the `ResizeOptions`, plus `isVisible` (default true), `handleClassName`, `handleStyle`, `lineClassName`, `lineStyle`.
+- `NodeResizeControl` (public): one control.
+- `NodeResizeControlProps` (public): the `ResizeOptions`, plus `position` (`ControlPosition`; default `"bottom-right"` for a handle, `"right"` for a line), `variant` (`ResizeControlVariant`, default handle), `resizeDirection` (one axis only), `class`, `style`, `children` (your own grip).
+- `ResizeOptions` (public): `nodeId` (default the node it is rendered in), `color`, `minWidth`, `minHeight` (10), `maxWidth`, `maxHeight` (no limit), `keepAspectRatio`, `autoScale` (default true: handles keep their screen size), `shouldResize`, `onResizeStart`, `onResize`, `onResizeEnd`.
+- `resizeChanges(id, previous, next, resizing)` (internal): the changes of one step.
+
+## How it works
+
+A control is `<div class="sinflow__resize-control nopan nodrag <variant> <position words>" data-position>`; `nopan` keeps the canvas out of it. Dragging it moves the node's edges on its axes by the pointer distance divided by the zoom (`resizeBox`), within the limits and, for `extent: "parent"`, inside the parent. Each step is reported as a `position` change when the left or top edge moved and a `dimensions` change with `setAttributes: true` and `resizing: true`, so the node's `width`/`height` follow (controlled flows apply them in `onNodesChange`); the release sends `resizing: false`. Unmounting during a resize ends it the same way. Colors come from `--sinflow-resize-color` (`color` sets it).
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { NodeResizer, SinFlow, useSinFlow, type NodeProps, type SinFlowInstance } from "sinflow";
+
+let flow: SinFlowInstance | undefined;
+const Probe = cc(() => {
+  flow = useSinFlow();
+  return null;
+});
+const Box = cc<NodeProps>(() => <NodeResizer minWidth={60} keepAspectRatio />);
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[{ id: "a", type: "box", position: { x: 0, y: 0 }, width: 100, height: 50, data: {} }]} nodeTypes={{ box: Box }}>
+      <Probe />
+    </SinFlow>
+  )),
+  document.body,
+);
+const corner = document.querySelector('[data-position="bottom-right"]');
+const at = (type: string, x: number) => new PointerEvent(type, { bubbles: true, clientX: x, clientY: 0, pointerId: 1, button: 0 });
+corner?.dispatchEvent(at("pointerdown", 0));
+window.dispatchEvent(at("pointermove", 50));
+window.dispatchEvent(at("pointerup", 50));
+const node = flow?.getNode("a");
+console.log(node?.width, node?.height, node?.resizing); // 150 75 false
+```
+
+## Pitfalls
+
+- `x`/`y` in the callbacks are the node's `position` (relative to its parent), not its absolute top-left.
+- Resizing does not snap to the grid.
+- In a controlled flow without `onNodesChange` applying the changes, the node does not change size.
+
+## Related
+
+- [geometry](llms.geometry.txt): `resizeBox`, [../types/llms.overlays.txt](../types/llms.overlays.txt), [../core/llms.changes.txt](../core/llms.changes.txt): `dimensions` changes

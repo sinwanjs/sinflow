@@ -1,0 +1,50 @@
+# sinflow — components/builtin-nodes
+
+> Source: src/components/builtin-nodes.tsx · Import: internal (used by type key) · Types: dist/components/builtin-nodes.d.ts
+
+## Purpose
+
+The node types every flow knows, used when a node's `type` is not in `nodeTypes`.
+
+## API
+
+- `DefaultNode` (internal; type `"default"`, also for nodes without `type`): target handle on top, `data.label`, source handle below.
+- `InputNode` (internal; `"input"`): label and a source handle below.
+- `OutputNode` (internal; `"output"`): a target handle on top and the label.
+- `GroupNode` (internal; `"group"`): empty, for parents of child nodes.
+- `BUILTIN_NODE_TYPES` (internal; `resolveNodeType`): the map above.
+- `nodeLabel(data)` (internal; the built-in nodes): `data.label` as text when it is a string or number, else "".
+
+## How it works
+
+Handles sit on `sourcePosition`/`targetPosition` when the node sets them, else bottom/top. A `nodeTypes` entry with the same key replaces a built-in.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[
+        { id: "1", type: "input", position: { x: 0, y: 0 }, data: { label: "Start" } },
+        { id: "2", position: { x: 0, y: 100 }, data: { label: "Step" } },
+        { id: "3", type: "output", position: { x: 0, y: 200 }, data: { label: 3 } },
+      ]}
+    />
+  )),
+  document.body,
+);
+console.log([...document.querySelectorAll(".sinflow__node")].map((n) => n.textContent).join(" > ")); // Start > Step > 3
+```
+
+## Pitfalls
+
+- `data.label` must be a string or number; anything else renders nothing. For rich labels, write a node type.
+
+## Related
+
+- [resolve](llms.resolve.txt), [handle](llms.handle.txt)

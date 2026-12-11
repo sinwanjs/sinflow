@@ -1,0 +1,60 @@
+# sinflow — index
+
+> Source: src/index.ts · Import: sinflow · Types: dist/index.d.ts
+
+## Purpose
+
+The main entry: everything from `sinflow/core` and `sinflow/types`, plus the canvas and components, the store types, the provider and the hooks.
+
+## API
+
+| Export | Doc |
+| --- | --- |
+| everything from `sinflow/core` (15 functions and their param types) | core/llms.index.txt |
+| everything from `sinflow/types` (`Position`, `MarkerType`, `ConnectionLineType` and all types) | types/llms.index.txt |
+| `SinFlowProvider`, type `SinFlowProviderProps` | hooks/llms.provider.txt |
+| `useStoreApi` | hooks/llms.context.txt |
+| `useStore`, `useNodes`, `useEdges`, `useViewport`, `useNodesData`, `useSinFlow`, type `NodeDataEntry` | hooks/llms.use-store.txt |
+| `useNodesState`, `useEdgesState`, types `UseNodesStateResult`, `UseEdgesStateResult` | hooks/llms.use-state.txt |
+| types `FlowStore`, `FlowStoreOptions` | store/llms.flow-store.txt |
+| `SinFlow`, type `SinFlowProps` | components/llms.sin-flow.txt |
+| `Handle` (component and type), type `HandleProps` | components/llms.handle.txt |
+| `BaseEdge`, type `BaseEdgeProps` | components/llms.base-edge.txt |
+| `useNodeId` | components/llms.node-id.txt |
+| types `NodeProps`, `NodeComponent`, `NodeTypes`, `EdgeProps`, `EdgeComponent`, `EdgeTypes`, `OnInit`, `OnError`, `SinFlowErrorCode` | components/llms.types.txt |
+| `useInternalNode`, `useNodesInitialized`, `useUpdateNodeInternals` | hooks/llms.use-internal-node.txt |
+| `useKeyPress`, type `UseKeyPressOptions` | hooks/llms.use-key-press.txt |
+| `useConnection`, `useHandleConnections`, `useNodeConnections`, types `UseHandleConnectionsOptions`, `UseNodeConnectionsOptions` | hooks/llms.use-connection.txt |
+| `useOnSelectionChange`, `useOnViewportChange`, type `ViewportListener` | hooks/llms.use-on-change.txt |
+| type `InteractionProps` (the interaction props of `SinFlow`) | interaction/llms.controller.txt |
+| types `ConnectionLineComponent`, `ConnectionLineComponentProps` | components/llms.types.txt |
+| `Panel`, type `PanelProps` | plugins/llms.panel.txt |
+| `ViewportPortal`, type `ViewportPortalProps` | plugins/llms.viewport-portal.txt |
+| `Background`, type `BackgroundProps` | plugins/llms.background.txt |
+| `Controls`, `ControlButton`, types `ControlsProps`, `ControlButtonProps` | plugins/llms.controls.txt |
+| `MiniMap`, types `MiniMapProps`, `MiniMapNodeLook` | plugins/llms.minimap.txt |
+| `EdgeText`, type `EdgeTextProps` | components/llms.edge-text.txt |
+| `EdgeLabelRenderer`, type `EdgeLabelRendererProps` | overlays/llms.edge-label-renderer.txt |
+| `NodeToolbar`, type `NodeToolbarProps` | overlays/llms.node-toolbar.txt |
+| `EdgeToolbar`, type `EdgeToolbarProps` | overlays/llms.edge-toolbar.txt |
+| `NodeResizer`, `NodeResizeControl`, types `NodeResizerProps`, `NodeResizeControlProps`, `ResizeOptions` | overlays/llms.node-resizer.txt |
+
+## How it works
+
+One ESM file (`dist/index.js`) compiled by `bun-plugin-sinwan` with `peerExternal`, so every `sinwan/*` import stays a bare import and sinflow uses the app's Sinwan runtime. `build.ts` fails if the output contains the inlined runtime.
+
+## Examples
+
+```ts
+import * as sinflow from "sinflow";
+
+console.log(Object.keys(sinflow).length); // 58
+```
+
+## Pitfalls
+
+- Two copies of `sinwan` (one nested under `node_modules/sinflow`) split signals and injection contexts: components render but never update. Install a single `sinwan` matching the peer range.
+
+## Related
+
+- [core](core/llms.index.txt), [types](types/llms.index.txt)

@@ -1,0 +1,39 @@
+# sinflow — components/base-edge
+
+> Source: src/components/base-edge.tsx · Import: sinflow · Types: dist/components/base-edge.d.ts
+
+## Purpose
+
+`BaseEdge` draws an edge from an SVG path: use it in custom edge components, with a path from the core helpers.
+
+## API
+
+- `BaseEdge` (public): component.
+- `BaseEdgeProps` (public): `path` (required), `id`, `label`, `labelX`, `labelY`, `labelStyle`, `labelShowBg`, `labelBgStyle`, `labelBgPadding`, `labelBgBorderRadius`, `markerStart`, `markerEnd` (`url(#…)`, as `EdgeProps` gives them), `interactionWidth` (default 20; 0 for none), `class`, `style`.
+
+## How it works
+
+Three SVG pieces: the visible `<path class="sinflow__edge-path">` with the markers, a second path with the same `d`, transparent and `interactionWidth` wide (`sinflow__edge-interaction`, the pointer target), and, when `label` is not empty, an `EdgeText` (`<g class="sinflow__edge-textwrapper sinflow__edge-label">`) centered on `labelX`/`labelY`, with a background behind the text.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { BaseEdge, getStraightPath, type EdgeProps } from "sinflow";
+
+const Dashed = cc<EdgeProps>((props) => {
+  const path = () => getStraightPath(props);
+  return <BaseEdge path={path()[0]} labelX={path()[1]} labelY={path()[2]} label={props.label} markerEnd={props.markerEnd} style="stroke-dasharray:4" />;
+});
+console.log(typeof Dashed); // function
+```
+
+## Pitfalls
+
+- It must render inside the edge layer's `<svg>` (as an edge component's output), or its elements are not SVG.
+- Compute the path in a function or `computed` (`const path = () => getStraightPath(props)`), not in a plain `const` holding the tuple, so it follows the nodes.
+
+## Related
+
+- [builtin-edges](llms.builtin-edges.txt), [edge-renderer](llms.edge-renderer.txt), [types](llms.types.txt)
+- [../core/llms.straight.txt](../core/llms.straight.txt), [../core/llms.bezier.txt](../core/llms.bezier.txt)

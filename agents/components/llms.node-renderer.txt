@@ -1,0 +1,47 @@
+# sinflow — components/node-renderer
+
+> Source: src/components/node-renderer.tsx · Import: internal (part of `SinFlow`) · Types: dist/components/node-renderer.d.ts
+
+## Purpose
+
+Draws every node in its own wrapper and measures it, so edges know where to attach.
+
+## API
+
+- `NodeRenderer` (internal; `SinFlow`): `<div class="sinflow__nodes">` with one wrapper per node, in a `<For>` keyed by id over the stable internal nodes.
+- `measureHandles(element, nodeId, zoom)` (internal; the wrapper): the `.sinflow__handle` elements of this node (by `data-nodeid`, with a known type and side) as `Handle`s relative to the node's top-left corner, divided by `zoom`.
+- `nodeStyle(node, x, y, z)` (internal; the wrapper): `transform: translate(x, y)`, `z-index: z` (`InternalNode.z`, [../store/llms.z-index.txt](../store/llms.z-index.txt)), the node's `width`/`height` when set, then its own `style`.
+- `nodeClass(node)` (internal; the wrapper): `sinflow__node sinflow__node-<type>`, `selected`, then its own `class`.
+
+## How it works
+
+Each wrapper provides the node id, resolves the node type's component and draws it with live `NodeProps`; hidden nodes render nothing. It measures on mount, on every `ResizeObserver` callback (also when a hidden node is shown again) and when `useUpdateNodeInternals` asks: a new size becomes a `dimensions` change (reported to `onNodesChange` when controlled), and the handles go to the store. A node whose `parentId` is missing or makes a cycle is drawn as top-level and reported once as `node-parent-missing`. A size of 0 (no layout yet) is ignored, so the node keeps its own `width`/`height` and declared `handles`. The wrapper and its component stay mounted while the node changes, because the internal node object stays the same (with `onlyRenderVisibleElements`, a node leaving the view unmounts: [../store/llms.visibility.txt](../store/llms.visibility.txt)). A focusable node (`focusable`, else the flow's `nodesFocusable`) gets `tabindex="0"`, `role` (`ariaRole`, else `"group"`) and `aria-describedby` (the flow's node description); every wrapper has `aria-roledescription="node"`, `aria-label` from `ariaLabel`, and its `domAttributes` ([dom-attributes](llms.dom-attributes.txt)).
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[{ id: "a", position: { x: 40, y: 10 }, data: { label: "A" }, selected: true, class: "mine", width: 120 }]}
+    />
+  )),
+  document.body,
+);
+const node = document.querySelector(".sinflow__node");
+console.log(node?.getAttribute("class"), node?.getAttribute("style")?.includes("translate(40px,10px)")); // sinflow__node sinflow__node-default selected mine true
+```
+
+## Pitfalls
+
+- The wrapper is absolutely positioned by `transform`; set a node's size with `width`/`height` (or let its content size it), not with `left`/`top` in `style`.
+- Measuring uses `offsetWidth`/`offsetHeight` (unaffected by zoom) for the size, and screen boxes divided by the zoom for handles.
+
+## Related
+
+- [sin-flow](llms.sin-flow.txt), [handle](llms.handle.txt), [resolve](llms.resolve.txt)
+- [../store/llms.flow-store.txt](../store/llms.flow-store.txt): `setNodeHandles`, `registerNodeInternals`

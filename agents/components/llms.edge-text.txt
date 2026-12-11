@@ -1,0 +1,44 @@
+# sinflow — components/edge-text
+
+> Source: src/components/edge-text.tsx · Import: sinflow · Types: dist/components/edge-text.d.ts
+
+## Purpose
+
+`EdgeText` draws an SVG edge label with a rounded background; `BaseEdge` uses it for `label`.
+
+## API
+
+- `EdgeText` (public): component, inside SVG.
+- `EdgeTextProps` (public): `x`, `y` (the label's center, flow coordinates), `label`, `labelStyle` (on the text), `labelShowBg` (default true), `labelBgStyle`, `labelBgPadding` (`[x, y]`, default `[2, 4]`), `labelBgBorderRadius` (2), `class`, `children` (more SVG in the label group).
+- `textSize(element)` (internal): the text's `getBBox()` size, or zero where it cannot be measured.
+
+## How it works
+
+It renders `<g class="sinflow__edge-textwrapper" transform="translate(x y)">` with the text centered on the group (`text-anchor="middle"`, `dominant-baseline="central"`), so it is placed right before any measuring. After mount, and after the label or its style changes, it measures the text and draws `<rect class="sinflow__edge-textbg">` behind it, padded and rounded; until then (or without `getBBox`) there is no background. Edges pass their `labelStyle`, `labelShowBg`, `labelBgStyle`, `labelBgPadding`, `labelBgBorderRadius` through `EdgeProps` and `BaseEdge`. Colors: `--sinflow-label-text`, `--sinflow-label-bg`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { EdgeText } from "sinflow";
+
+mount(
+  cc(() => (
+    <svg>
+      <EdgeText x={40} y={20} label="yes" labelBgPadding={[6, 2]} labelStyle="font-weight:bold" />
+    </svg>
+  )),
+  document.body,
+);
+const group = document.querySelector(".sinflow__edge-textwrapper");
+console.log(group?.getAttribute("transform"), group?.textContent); // translate(40 20) yes
+```
+
+## Pitfalls
+
+- It is SVG: put it inside an edge component or an `<svg>`. For HTML labels use `EdgeLabelRenderer`.
+
+## Related
+
+- [base-edge](llms.base-edge.txt), [../overlays/llms.edge-label-renderer.txt](../overlays/llms.edge-label-renderer.txt)

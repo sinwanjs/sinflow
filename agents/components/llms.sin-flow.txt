@@ -1,0 +1,66 @@
+# sinflow — components/sin-flow
+
+> Source: src/components/sin-flow.tsx · Import: sinflow · Types: dist/components/sin-flow.d.ts
+
+## Purpose
+
+`SinFlow` is the flow canvas (React Flow's `<ReactFlow>`): a pane with a pan-and-zoom viewport that draws edges under nodes, measures the pane and every node, and provides its store to its children.
+
+## API
+
+- `SinFlow<N, E>(props: SinFlowProps<N, E>)` (public): generic component; `N` and `E` are inferred from `nodes`/`defaultNodes` and `edges`/`defaultEdges`.
+- `SinFlowProps<N, E>` (public): `nodes`, `edges` (controlled), `defaultNodes`, `defaultEdges` (uncontrolled), `onNodesChange`, `onEdgesChange`, `nodeTypes`, `edgeTypes`, `nodeOrigin`, `minZoom`, `maxZoom`, `defaultViewport`, `defaultEdgeOptions`, `translateExtent`, `fitView`, `fitViewOptions`, `onInit`, `onError`, `onSelectionChange`, `onMoveStart`, `onMove`, `onMoveEnd`, `onBeforeDelete`, `onDelete`, `onNodesDelete`, `onEdgesDelete`, `connectionLineType`, `connectionLineComponent`, `connectionLineStyle`, `reconnectRadius`, `colorMode` (`"light"` default, `"dark"` or `"system"`: the root's palette class, [color-mode](llms.color-mode.txt)), `zIndexMode` (`"basic"` default, `"auto"`, `"manual"`), `elevateNodesOnSelect` (true), `elevateEdgesOnSelect` (false) ([../store/llms.z-index.txt](../store/llms.z-index.txt)), `nodesFocusable`, `edgesFocusable` (true), `disableKeyboardA11y` (false), `autoPanOnNodeFocus` (true), `ariaLabelConfig` (`Partial<AriaLabelConfig>`, [../types/llms.a11y.txt](../types/llms.a11y.txt)), `onlyRenderVisibleElements` (false; [../store/llms.visibility.txt](../store/llms.visibility.txt)), `id`, `class`, `style`, `children`, plus every interaction prop (`InteractionProps`, ../interaction/llms.controller.txt).
+- `nodesMeasured(nodes, includeHidden)` (internal; `fitView` and `useNodesInitialized`): true when there are nodes and every counted one has a measured width and height.
+
+## How it works
+
+- **Store**: under a `SinFlowProvider` it uses the provider's store and binds its own props as a layer over the provider's settings until it unmounts (`store.bind`); otherwise it creates a store. Either way it provides the store to its children, so plugins and custom nodes use the hooks.
+- **Controlled or not**: with `nodes`, the store only reports changes (measurements included) to `onNodesChange`, and an effect syncs every new `nodes` array into the store, keeping unchanged nodes' signals quiet. Without, it starts from `defaultNodes` and applies changes itself. The same holds for edges.
+- **Measuring**: on mount it records the pane element and size (`clientWidth`/`clientHeight`, again on resize through `ResizeObserver`), then calls `onInit(instance)`. Each node is measured by its wrapper (see node-renderer).
+- **fitView**: once the pane has a size and every visible node is measured, it calls `fitView(fitViewOptions)` once.
+- **Drawing**: `<div class="sinflow">` (your `class`, `style`, `id`), then `.sinflow__viewport` with `transform: translate(x, y) scale(zoom)` holding the edge layer and the node layer, then `children` (outside the viewport, so plugins stay put while the graph pans).
+- **Layers**: inside the viewport, an edge label layer (`.sinflow__edge-labels`, between edges and nodes) for `EdgeLabelRenderer`; above it, an overlay layer (`.sinflow__overlay`) for `NodeToolbar` and `EdgeToolbar`. Both are registered in the store and cleared when the canvas unmounts.
+- **Interaction**: on mount it attaches the interaction controller to the pane (removed on unmount): dragging, selecting, panning, zooming, the selection box, connecting, reconnecting and the delete key (../interaction/llms.controller.txt). The selection box is drawn as `.sinflow__selection` over the pane. `onSelectionChange` (and `useOnSelectionChange`) run once per change of the selected ids; `onMoveStart`/`onMove`/`onMoveEnd` for user pans and zooms.
+- **Errors**: problems it can draw around (unknown node or edge type, missing node or handle) go to `onError(code, message)`, or to `console.warn` without one.
+
+Besides the viewport and the overlay layer, the root holds three visually hidden elements: `#<store id>-node-desc` and `#<store id>-edge-desc` (the descriptions focusable nodes and edges point to with `aria-describedby`) and an `aria-live="assertive"` region with `store.ariaLiveMessage()`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useNodesState, type Node, type SinFlowInstance } from "sinflow";
+
+const [nodes, , onNodesChange] = useNodesState<Node>([
+  { id: "a", position: { x: 0, y: 0 }, data: { label: "Start" }, type: "input" },
+  { id: "b", position: { x: 0, y: 120 }, data: { label: "End" }, type: "output" },
+]);
+
+const report = (flow: SinFlowInstance) => {
+  console.log(flow.getNodes().length); // 2
+};
+
+const App = cc(() => (
+  <div style="width:800px;height:400px">
+    <SinFlow nodes={nodes.value} onNodesChange={onNodesChange} defaultEdges={[{ id: "a-b", source: "a", target: "b" }]} onInit={report} />
+  </div>
+));
+
+mount(App, document.body);
+console.log(document.querySelectorAll(".sinflow__node").length); // 2
+```
+
+## Pitfalls
+
+- **Give the canvas a size**: `.sinflow` fills its parent (`width: 100%; height: 100%`); a parent with no height gives a 0-height pane, and `fitView` waits for a size.
+- **Import the stylesheet** (`import "sinflow/style.css"`): without it nodes have no position styles and the edge layer is not laid out.
+- **Controlled flows must apply changes**: with `nodes` and no `onNodesChange` that applies them (`useNodesState`), measurements never reach the nodes, so `fitView` and `useNodesInitialized` never see them.
+- Pass `nodes={nodes.value}`, not the signal.
+- `nodeTypes`/`edgeTypes` are read live, but define them once (module level): a new object each time makes every node look up its component again.
+
+## Related
+
+- [node-renderer](llms.node-renderer.txt), [edge-renderer](llms.edge-renderer.txt), [types](llms.types.txt)
+- [../hooks/llms.provider.txt](../hooks/llms.provider.txt), [../hooks/llms.use-state.txt](../hooks/llms.use-state.txt)
+- [../store/llms.flow-store.txt](../store/llms.flow-store.txt)

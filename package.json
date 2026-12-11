@@ -1,0 +1,73 @@
+{
+  "name": "sinflow",
+  "version": "1.0.0",
+  "description": "A node-based visual flow editor for the Sinwan ecosystem, providing a comprehensive set of customizable, interactive, and production-ready tools for creating, connecting, and managing nodes and workflows within modern applications.",
+  "author": "Mohammed Ben Cheikh",
+  "license": "MIT",
+  "bugs": "https://github.com/sinwanjs/sinflow/issues",
+  "homepage": "https://sinwanjs.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sinwanjs/sinflow.git"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "development": "./src/index.ts"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js",
+      "development": "./src/core/index.ts"
+    },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/types/index.js",
+      "development": "./src/types/index.ts"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "keywords": [
+    "sinwan",
+    "flow",
+    "node-editor",
+    "graph",
+    "diagram",
+    "workflow",
+    "react-flow",
+    "reactivity"
+  ],
+  "files": [
+    "dist",
+    "agents"
+  ],
+  "scripts": {
+    "build": "bun run build.ts",
+    "test": "bun test --coverage ./__tests__",
+    "typecheck": "bunx tsc -p tsconfig.json",
+    "check:agents": "bun run scripts/check-agents.ts",
+    "check:jsx": "bun run scripts/check-jsx.ts",
+    "bench": "SINFLOW_BENCH=1 bun test ./__tests__/scale/benchmark.test.tsx",
+    "prepublishOnly": "bun run typecheck && bun run check:agents && bun run check:jsx && bun run test && bun run build",
+    "playground": "cd playground && bun --hot server.ts"
+  },
+  "peerDependencies": {
+    "sinwan": ">=2.7.3 <3.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "bun-plugin-sinwan": "^2.0.1",
+    "happy-dom": "^20.14.6",
+    "sinwan": "^2.7.4",
+    "sinwan-compiler": "^2.0.4",
+    "typescript": "^5.9.3"
+  }
+}

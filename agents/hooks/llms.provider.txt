@@ -1,0 +1,50 @@
+# sinflow — hooks/provider
+
+> Source: src/hooks/provider.tsx · Import: sinflow · Types: dist/hooks/provider.d.ts
+
+## Purpose
+
+`SinFlowProvider` creates a flow store and gives it to its children, so components beside the canvas (toolbars, side panels, inspectors) can use the hooks. React Flow's `ReactFlowProvider`.
+
+## API
+
+- `SinFlowProvider` (public): component. Props `SinFlowProviderProps`.
+- `SinFlowProviderProps` (public): `defaultNodes`, `defaultEdges`, `nodeOrigin`, `minZoom`, `maxZoom`, `defaultViewport`, `defaultEdgeOptions`, `children`.
+
+## How it works
+
+A `SinFlow` inside it uses this store, layering its own props (`nodes`, handlers, zoom limits) over the provider's while it is mounted. In its setup the provider calls `createFlowStore(props)` with the live props, so `minZoom`, `maxZoom`, `nodeOrigin` and `defaultEdgeOptions` follow prop changes; `defaultNodes`, `defaultEdges` and `defaultViewport` are read once. The store is uncontrolled: it owns its nodes and edges. It renders its children unchanged.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useNodes, useSinFlow } from "sinflow";
+
+const Toolbar = cc(() => {
+  const flow = useSinFlow();
+  const nodes = useNodes();
+  flow.addNodes({ id: "b", position: { x: 100, y: 0 }, data: {} });
+  console.log(nodes.value.map((node) => node.id).join(",")); // a,b
+  return <button onclick={() => flow.addNodes({ id: crypto.randomUUID(), position: { x: 0, y: 0 }, data: {} })}>Add</button>;
+});
+
+mount(
+  cc(() => (
+    <SinFlowProvider defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}>
+      <Toolbar />
+    </SinFlowProvider>
+  )),
+  document.body,
+);
+```
+
+## Pitfalls
+
+- One provider per flow: two canvases under one provider share one graph. Wrap each flow in its own provider.
+- Changing `defaultNodes` after mount does nothing (it is a starting value); use `useSinFlow().setNodes`, or a controlled `<SinFlow nodes>` (phase 3).
+
+## Related
+
+- [context](llms.context.txt), [use-store](llms.use-store.txt)

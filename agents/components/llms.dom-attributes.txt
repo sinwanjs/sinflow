@@ -1,0 +1,41 @@
+# sinflow — components/dom-attributes
+
+> Source: src/components/dom-attributes.ts · Import: internal · Types: dist/components/dom-attributes.d.ts
+
+## Purpose
+
+Puts a node's or edge's `domAttributes` on its element and keeps them in step as they change.
+
+## API
+
+- `applyDomAttributes(element, attributes, previous)` (internal; the node and edge wrappers): sets each attribute with a value (as a string), removes the names in `previous` that are no longer set, never touches `class`, `style`, `id` or `data-id`, and returns the names now set.
+
+## How it works
+
+Each wrapper keeps the set of names it applied and calls this again when the node's (or edge's) `domAttributes` change and when its element is created. The edge wrapper also owns the `<g>`'s `tabindex` there (`0` while focusable), unless `domAttributes` sets a `tabindex`: SVG needs the lowercase attribute, which Sinwan's `tabIndex` prop writes on SVG elements only from sinwan 2.7.4, and the peer range starts at 2.7.3.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: { label: "A" }, domAttributes: { "data-testid": "node-a", "aria-roledescription": "step" } }]}
+    />
+  )),
+  document.body,
+);
+console.log(document.querySelector('[data-testid="node-a"]')?.getAttribute("aria-roledescription")); // step
+```
+
+## Pitfalls
+
+- For an attribute the renderer also sets (`role`, `aria-label`, `aria-describedby`, `tabindex` on nodes) whichever was written last wins; use `ariaRole`, `ariaLabel` and `focusable` instead.
+
+## Related
+
+- [node-renderer](llms.node-renderer.txt), [edge-renderer](llms.edge-renderer.txt), [../types/llms.a11y.txt](../types/llms.a11y.txt)

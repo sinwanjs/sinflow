@@ -1,0 +1,41 @@
+# sinflow — components/node-id
+
+> Source: src/components/node-id.ts · Import: sinflow (`useNodeId`) · Types: dist/components/node-id.d.ts
+
+## Purpose
+
+Lets a component inside a node know which node it is in, without passing the id down.
+
+## API
+
+- `useNodeId()` (public): the id of the enclosing node, or `null` outside a node. Call it in a component setup.
+- `NODE_ID_KEY` (internal; the node wrapper provides it, `useNodeId` and `Handle` inject it).
+
+## How it works
+
+Each node wrapper provides its node's id (which never changes for that wrapper) to everything rendered inside the node.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useNodeId, type NodeProps } from "sinflow";
+
+const Badge = cc(() => <small>{useNodeId()}</small>);
+const Card = cc<NodeProps>(() => <Badge />);
+
+mount(
+  cc(() => <SinFlow defaultNodes={[{ id: "n1", type: "card", position: { x: 0, y: 0 }, data: {} }]} nodeTypes={{ card: Card }} />),
+  document.body,
+);
+console.log(document.querySelector("small")?.textContent); // n1
+```
+
+## Pitfalls
+
+- It returns a plain string, read once: fine, because a node wrapper's id never changes.
+
+## Related
+
+- [handle](llms.handle.txt), [node-renderer](llms.node-renderer.txt)

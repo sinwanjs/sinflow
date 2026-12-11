@@ -1,0 +1,48 @@
+# sinflow — plugins/background
+
+> Source: src/plugins/background.tsx · Import: sinflow · Types: dist/plugins/background.d.ts
+
+## Purpose
+
+`Background` draws a dot, line or cross grid behind the nodes that pans and zooms with the flow.
+
+## API
+
+- `Background` (public): component. Put it inside `SinFlow`.
+- `BackgroundProps` (public): `variant` (`BackgroundVariant`, default dots), `gap` (flow units, or `[x, y]`; 20), `size` (dot diameter or cross length at zoom 1; dots 1, cross 6), `offset` (flow units, or `[x, y]`; 0), `lineWidth` (1), `color`, `bgColor`, `id`, `patternClassName`, `class`, `style`.
+- `backgroundTile(viewport, variant, gap, size, offset)` (internal): one pattern tile in pane pixels (`x`, `y`, `width`, `height`, `radius` for dots, `path` for lines and crosses), placed so a grid point falls on every multiple of `gap` from the flow origin.
+- `BackgroundTile` (internal type).
+
+## How it works
+
+An absolutely placed `<svg class="sinflow__background <variant>">` at `z-index: -1` inside the flow's root (`isolation: isolate` keeps it above the root's own background) holds one `<pattern>` and a rect filled with it. The tile scales with the zoom and moves with the viewport. Colors come from `--sinflow-background-dots`, `-lines` and `-cross` (dark values under `.sinflow.dark`); `color` sets `--sinflow-background-pattern` and `bgColor` the svg's background color. The pattern id is `<store id>-background-<id>`; without `id` each background gets its own number.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { Background, BackgroundVariant, SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[]}>
+      <Background variant={BackgroundVariant.Lines} gap={40} color="#eef" />
+      <Background id="dots" />
+    </SinFlow>
+  )),
+  document.body,
+);
+const svgs = [...document.querySelectorAll(".sinflow__background")];
+console.log(svgs.map((svg) => svg.getAttribute("class")).join(" | ")); // sinflow__background lines | sinflow__background dots
+console.log(svgs[1]?.querySelector("pattern")?.id.endsWith("-background-dots")); // true
+```
+
+## Pitfalls
+
+- Two backgrounds in one flow with the same `id` share one pattern id; leave `id` out or make it unique.
+- The pattern is drawn behind the nodes only inside `SinFlow`; elsewhere `z-index: -1` may hide it behind its parent.
+
+## Related
+
+- [../types/llms.plugins.txt](../types/llms.plugins.txt): `BackgroundVariant`

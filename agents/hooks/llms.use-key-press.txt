@@ -1,0 +1,44 @@
+# sinflow — hooks/use-key-press
+
+> Source: src/hooks/use-key-press.ts · Import: sinflow · Types: dist/hooks/use-key-press.d.ts
+
+## Purpose
+
+`useKeyPress` tells whether a key (or combination) is held, for shortcuts and modes in your own components.
+
+## API
+
+- `useKeyPress(keyCode, options?)` (public): a read-only `Signal<boolean>`, true while one of the keys of `keyCode` is held; `null` never matches.
+- `UseKeyPressOptions` (public): `target` (default `document`; `null` listens nowhere), `actInsideInputWithModifier` (default true: in text fields only keys with Ctrl, Meta or Alt count).
+
+## How it works
+
+`keydown`/`keyup` listeners on the target and a window `blur` listener (which resets it, so a key released outside the window does not stay pressed), removed with the component.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { useKeyPress } from "sinflow";
+
+let read = () => false;
+mount(
+  cc(() => {
+    const shift = useKeyPress("Shift");
+    read = () => shift.value;
+    return <p>{shift.value ? "adding to selection" : ""}</p>;
+  }),
+  document.body,
+);
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+console.log(read()); // true
+```
+
+## Pitfalls
+
+- Call it in a component setup; read `.value` where it is used.
+
+## Related
+
+- [../interaction/llms.keys.txt](../interaction/llms.keys.txt)

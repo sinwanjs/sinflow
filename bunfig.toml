@@ -1,0 +1,13 @@
+jsx = "react-jsx"
+jsxImportSource = "sinwan"
+
+[test]
+root = "__tests__"
+preload = ["./scripts/test-preload.ts"]
+coverageSkipTestFiles = true
+coverageThreshold = { lines = 1.0, functions = 1.0 }
+coveragePathIgnorePatterns = [
+  "**/__tests__/**",
+  "**/node_modules/**",
+  "**/scripts/test-preload.ts",
+]

@@ -1,0 +1,49 @@
+# sinflow — hooks/context
+
+> Source: src/hooks/context.ts · Import: sinflow (`useStoreApi`) · Types: dist/hooks/context.d.ts
+
+## Purpose
+
+Connects components to the nearest flow store.
+
+## API
+
+- `useStoreApi<N, E>()` (public): the `FlowStore` of the nearest `SinFlowProvider` (or `SinFlow`). Call it in a component setup. Throws `sinflow: useStoreApi() needs a <SinFlowProvider> or <SinFlow> above this component` without one.
+- `SINFLOW_STORE_KEY` (internal; `SinFlowProvider` provides under it): the injection key.
+
+## How it works
+
+`inject` with a default of `undefined`, so a missing provider is our error, not a Sinwan warning. The type parameters state the node and edge types the app gave the flow; like React Flow's generics they are not checked at runtime.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useStoreApi } from "sinflow";
+
+const Count = cc(() => {
+  const store = useStoreApi();
+  console.log(store.peekNodes().length); // 1
+  return <p>{store.nodes().length}</p>;
+});
+
+mount(
+  cc(() => (
+    <SinFlowProvider defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}>
+      <Count />
+    </SinFlowProvider>
+  )),
+  document.body,
+);
+```
+
+## Pitfalls
+
+- `inject` only works during setup, before any `await`: call `useStoreApi()` (and every sinflow hook) at the top of the component body, not in event handlers or effects. Keep the returned store and use it there.
+- The error is thrown during setup, so Sinwan reports it through the root's error handling (an error boundary or `mount`'s `errors.uncaught`), not as an exception from `mount`.
+
+## Related
+
+- [provider](llms.provider.txt), [use-store](llms.use-store.txt)
+- [../store/llms.flow-store.txt](../store/llms.flow-store.txt): what the store offers

@@ -1,0 +1,32 @@
+# sinflow/core — edge-center
+
+> Source: src/core/edge-center.ts · Import: internal (not exported from sinflow/core) · Types: dist/core/edge-center.d.ts
+
+## Purpose
+
+The midpoint of two points and half their distance on each axis, shared by the straight and step path helpers.
+
+## API
+
+- `getEdgeCenter(sourceX, sourceY, targetX, targetY)` (internal; called by `getStraightPath` and `getSmoothStepPath`): returns `[centerX, centerY, offsetX, offsetY]`, where offsets are `|target - source| / 2`. The same result in either direction.
+
+## How it works
+
+`offset = |b - a| / 2`, `center = min(a, b) + offset`, per axis.
+
+## Examples
+
+```ts
+import { getStraightPath } from "sinflow/core";
+
+const [, labelX, labelY, offsetX, offsetY] = getStraightPath({ sourceX: 100, sourceY: 50, targetX: 0, targetY: 0 });
+console.log(labelX, labelY, offsetX, offsetY); // 50 25 50 25
+```
+
+## Pitfalls
+
+- Not part of the public API: use the path helpers, which return the same numbers.
+
+## Related
+
+- [straight](llms.straight.txt), [smooth-step](llms.smooth-step.txt)

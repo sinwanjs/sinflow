@@ -1,0 +1,43 @@
+# sinflow/types — geometry
+
+> Source: src/types/geometry.ts · Import: sinflow/types (also sinflow) · Types: dist/types/geometry.d.ts
+
+## Purpose
+
+Points, sizes, rectangles, the viewport, extents and the `Position` sides. Every other part of sinflow measures in these types, in flow coordinates.
+
+## API
+
+- `XYPosition` (public): `{ x, y }`, a point in flow coordinates.
+- `Dimensions` (public): `{ width, height }`.
+- `Rect` (public): `XYPosition & Dimensions`, a top-left corner and a size.
+- `Viewport` (public): `{ x, y, zoom }`; a flow point `p` is drawn at `p * zoom + (x, y)`.
+- `CoordinateExtent` (public): `[[minX, minY], [maxX, maxY]]`, read-only tuples.
+- `SnapGrid` (public): `[x, y]` grid spacing.
+- `NodeOrigin` (public): `[0..1, 0..1]`, which point of a node `position` refers to.
+- `Position` (public): constant object `{ Left: "left", Top: "top", Right: "right", Bottom: "bottom" }` and the union type of its values.
+
+## How it works
+
+Plain types, plus one `as const` object. `Position` is both a value and a type of the same name, so `Position.Left` and `side: Position` both work. The tuples are `readonly`, so literal arrays (`[[0, 0], [500, 500]]`) are accepted.
+
+## Examples
+
+```ts
+import { Position, type CoordinateExtent, type XYPosition } from "sinflow/types";
+
+const side: Position = Position.Right;
+const extent: CoordinateExtent = [[0, 0], [500, 300]];
+const point: XYPosition = { x: 10, y: 20 };
+console.log(side, extent[1][0], point.x + point.y); // right 500 30
+```
+
+## Pitfalls
+
+- React Flow's `Position` is a TypeScript `enum`; here it is a constant object of strings. Comparing with string literals (`side === "left"`) works and is type-checked.
+- `Viewport.x`/`y` are screen pixels, not flow units: converting a flow point to the screen is `p * zoom + x`.
+
+## Related
+
+- [nodes](llms.nodes.txt), [edges](llms.edges.txt)
+- [../core/llms.bounds.txt](../core/llms.bounds.txt): `getNodesBounds`, `getViewportForBounds`

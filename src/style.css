@@ -1,0 +1,584 @@
+.sinflow {
+  --sinflow-bg: transparent;
+  --sinflow-node-bg: #ffffff;
+  --sinflow-node-border: #1a192b;
+  --sinflow-node-text: #222222;
+  --sinflow-node-radius: 3px;
+  --sinflow-edge-stroke: #b1b1b7;
+  --sinflow-edge-stroke-selected: #555555;
+  --sinflow-edge-width: 1;
+  --sinflow-handle-bg: #1a192b;
+  --sinflow-handle-border: #ffffff;
+  --sinflow-handle-size: 8px;
+  --sinflow-handle-ring: rgba(26, 25, 43, 0.25);
+  --sinflow-label-text: #222222;
+  --sinflow-label-bg: #ffffff;
+  --sinflow-selection-bg: rgba(0, 89, 220, 0.08);
+  --sinflow-selection-border: rgba(0, 89, 220, 0.8);
+  --sinflow-connection-valid: #10b981;
+  --sinflow-connection-invalid: #ef4444;
+  --sinflow-background-dots: #91919a;
+  --sinflow-background-lines: #eeeeee;
+  --sinflow-background-cross: #e2e2e2;
+  --sinflow-controls-bg: #fefefe;
+  --sinflow-controls-bg-hover: #f4f4f4;
+  --sinflow-controls-color: #1a192b;
+  --sinflow-controls-border: #eeeeee;
+  --sinflow-controls-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.08);
+  --sinflow-minimap-bg: #ffffff;
+  --sinflow-minimap-node: #e2e2e2;
+  --sinflow-minimap-node-stroke: transparent;
+  --sinflow-minimap-node-selected: #c8c8d0;
+  --sinflow-minimap-mask: rgba(240, 240, 240, 0.6);
+  --sinflow-minimap-mask-stroke: none;
+  --sinflow-resize-color: #3367d9;
+  --sinflow-focus-ring: #3367d9;
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sinflow-bg);
+  touch-action: none;
+}
+
+.sinflow.dark {
+  --sinflow-node-bg: #1e1e1e;
+  --sinflow-node-border: #3c3c3c;
+  --sinflow-node-text: #f8f8f8;
+  --sinflow-edge-stroke: #3e3e3e;
+  --sinflow-edge-stroke-selected: #727272;
+  --sinflow-handle-bg: #bebebe;
+  --sinflow-handle-border: #1e1e1e;
+  --sinflow-handle-ring: rgba(190, 190, 190, 0.35);
+  --sinflow-background-dots: #777777;
+  --sinflow-background-lines: #2c2c2c;
+  --sinflow-background-cross: #3a3a3a;
+  --sinflow-controls-bg: #2b2b2b;
+  --sinflow-controls-bg-hover: #3c3c3c;
+  --sinflow-controls-color: #f8f8f8;
+  --sinflow-controls-border: #3c3c3c;
+  --sinflow-minimap-bg: #141414;
+  --sinflow-minimap-node: #2b2b2b;
+  --sinflow-minimap-node-selected: #555555;
+  --sinflow-minimap-mask: rgba(60, 60, 60, 0.6);
+  --sinflow-label-text: #f8f8f8;
+  --sinflow-label-bg: #1e1e1e;
+  --sinflow-focus-ring: #7aa2f7;
+}
+
+.sinflow__a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sinflow__node:focus-visible,
+.sinflow__edge:focus-visible {
+  outline: 2px solid var(--sinflow-focus-ring);
+  outline-offset: 2px;
+}
+
+.sinflow__viewport {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sinflow__edges,
+.sinflow__edge-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sinflow__edge-path {
+  stroke: var(--sinflow-edge-stroke);
+  stroke-width: var(--sinflow-edge-width);
+}
+
+.sinflow__edge.selected .sinflow__edge-path {
+  stroke: var(--sinflow-edge-stroke-selected);
+}
+
+.sinflow__edge.animated .sinflow__edge-path {
+  stroke-dasharray: 5;
+  animation: sinflow-dash 0.5s linear infinite;
+}
+
+.sinflow__edge-interaction {
+  stroke: transparent;
+  pointer-events: stroke;
+}
+
+.sinflow__edge-label {
+  fill: var(--sinflow-label-text);
+  font: 10px sans-serif;
+  pointer-events: all;
+}
+
+.sinflow__edge-textbg {
+  fill: var(--sinflow-label-bg);
+}
+
+.sinflow__nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.sinflow__node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  pointer-events: all;
+  user-select: none;
+}
+
+.sinflow__node-default,
+.sinflow__node-input,
+.sinflow__node-output {
+  min-width: 150px;
+  padding: 10px;
+  border: 1px solid var(--sinflow-node-border);
+  border-radius: var(--sinflow-node-radius);
+  background: var(--sinflow-node-bg);
+  color: var(--sinflow-node-text);
+  font: 12px sans-serif;
+  text-align: center;
+}
+
+.sinflow__node-group {
+  border: 1px solid var(--sinflow-node-border);
+  border-radius: var(--sinflow-node-radius);
+  background: rgba(240, 240, 240, 0.25);
+}
+
+.sinflow__node.selected {
+  box-shadow: 0 0 0 0.5px var(--sinflow-node-border);
+}
+
+.sinflow__handle {
+  position: absolute;
+  width: var(--sinflow-handle-size);
+  height: var(--sinflow-handle-size);
+  border: 1px solid var(--sinflow-handle-border);
+  border-radius: 100%;
+  background: var(--sinflow-handle-bg);
+  box-sizing: border-box;
+}
+
+.sinflow__handle-top {
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sinflow__handle-bottom {
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.sinflow__handle-left {
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.sinflow__handle-right {
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.sinflow {
+  cursor: grab;
+}
+
+.sinflow__node {
+  cursor: grab;
+}
+
+.sinflow__edge-interaction {
+  cursor: pointer;
+}
+
+.sinflow__handle.connectable {
+  cursor: crosshair;
+  transition: box-shadow 0.1s;
+}
+
+.sinflow__handle.connectable:hover,
+.sinflow__handle.connectingfrom {
+  box-shadow: 0 0 0 3px var(--sinflow-handle-ring);
+}
+
+.sinflow__handle.connectingto {
+  box-shadow: 0 0 0 3px var(--sinflow-handle-ring);
+}
+
+.sinflow__handle.connectingto.valid {
+  background: var(--sinflow-connection-valid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sinflow-connection-valid) 35%, transparent);
+}
+
+.sinflow__handle.connectingto.invalid {
+  background: var(--sinflow-connection-invalid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sinflow-connection-invalid) 35%, transparent);
+}
+
+.sinflow[data-gesture="dragging"],
+.sinflow[data-gesture="dragging"] *,
+.sinflow[data-gesture="panning"],
+.sinflow[data-gesture="panning"] * {
+  cursor: grabbing;
+}
+
+.sinflow[data-gesture="connecting"],
+.sinflow[data-gesture="connecting"] * {
+  cursor: crosshair;
+}
+
+.sinflow[data-gesture="selecting"],
+.sinflow[data-gesture="selecting"] * {
+  cursor: default;
+}
+
+.sinflow__connection-path {
+  stroke: var(--sinflow-edge-stroke-selected);
+  stroke-width: var(--sinflow-edge-width);
+  stroke-dasharray: 5;
+}
+
+.sinflow__connection-path.valid {
+  stroke: var(--sinflow-connection-valid);
+  stroke-dasharray: none;
+}
+
+.sinflow__connection-path.invalid {
+  stroke: var(--sinflow-connection-invalid);
+}
+
+.sinflow__edge-reconnect {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: move;
+}
+
+.sinflow__selection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px dotted var(--sinflow-selection-border);
+  background: var(--sinflow-selection-bg);
+  pointer-events: none;
+}
+
+@keyframes sinflow-dash {
+  from {
+    stroke-dashoffset: 10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sinflow__edge.animated .sinflow__edge-path {
+    animation: none;
+  }
+}
+
+.sinflow__panel {
+  position: absolute;
+  z-index: 5;
+  margin: 15px;
+}
+
+.sinflow__panel.top {
+  top: 0;
+}
+
+.sinflow__panel.bottom {
+  bottom: 0;
+}
+
+.sinflow__panel.left {
+  left: 0;
+}
+
+.sinflow__panel.right {
+  right: 0;
+}
+
+.sinflow__panel.top.center,
+.sinflow__panel.bottom.center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sinflow__panel.center.left,
+.sinflow__panel.center.right {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sinflow__viewport-portal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  transform-origin: 0 0;
+}
+
+.sinflow__background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sinflow__background.dots {
+  --sinflow-background-pattern: var(--sinflow-background-dots);
+}
+
+.sinflow__background.lines {
+  --sinflow-background-pattern: var(--sinflow-background-lines);
+}
+
+.sinflow__background.cross {
+  --sinflow-background-pattern: var(--sinflow-background-cross);
+}
+
+.sinflow__background circle {
+  fill: var(--sinflow-background-pattern);
+}
+
+.sinflow__background path {
+  fill: none;
+  stroke: var(--sinflow-background-pattern);
+}
+
+.sinflow__controls {
+  box-shadow: var(--sinflow-controls-shadow);
+}
+
+.sinflow__controls-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sinflow__controls.horizontal .sinflow__controls-group {
+  flex-direction: row;
+}
+
+.sinflow__controls-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border: none;
+  border-bottom: 1px solid var(--sinflow-controls-border);
+  background: var(--sinflow-controls-bg);
+  color: var(--sinflow-controls-color);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sinflow__controls-button:hover {
+  background: var(--sinflow-controls-bg-hover);
+}
+
+.sinflow__controls-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sinflow__controls-button svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sinflow__minimap {
+  background: var(--sinflow-minimap-bg);
+  box-shadow: var(--sinflow-controls-shadow);
+  line-height: 0;
+}
+
+.sinflow__minimap-svg.pannable {
+  cursor: grab;
+}
+
+.sinflow__minimap-node {
+  fill: var(--sinflow-minimap-node);
+  stroke: var(--sinflow-minimap-node-stroke);
+}
+
+.sinflow__minimap-node.selected {
+  fill: var(--sinflow-minimap-node-selected);
+}
+
+.sinflow__minimap-mask {
+  fill: var(--sinflow-minimap-mask);
+  stroke: var(--sinflow-minimap-mask-stroke);
+}
+
+.sinflow__edge-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sinflow__edge-labels > * {
+  position: absolute;
+  width: max-content;
+  pointer-events: none;
+}
+
+.sinflow__overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 6;
+}
+
+.sinflow__node-toolbar,
+.sinflow__edge-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+.sinflow__resize-control {
+  position: absolute;
+}
+
+.sinflow__resize-control.handle {
+  width: 5px;
+  height: 5px;
+  border: 1px solid #ffffff;
+  border-radius: 1px;
+  background: var(--sinflow-resize-color);
+  transform: translate(-50%, -50%) scale(var(--sinflow-resize-scale, 1));
+}
+
+.sinflow__resize-control.line {
+  border-color: var(--sinflow-resize-color);
+  border-style: solid;
+  border-width: 0;
+}
+
+.sinflow__resize-control.line.left,
+.sinflow__resize-control.line.right {
+  top: 0;
+  width: 1px;
+  height: 100%;
+  transform: translateX(-50%);
+  border-left-width: 1px;
+  cursor: ew-resize;
+}
+
+.sinflow__resize-control.line.left {
+  left: 0;
+}
+
+.sinflow__resize-control.line.right {
+  left: 100%;
+}
+
+.sinflow__resize-control.line.top,
+.sinflow__resize-control.line.bottom {
+  left: 0;
+  width: 100%;
+  height: 1px;
+  transform: translateY(-50%);
+  border-top-width: 1px;
+  cursor: ns-resize;
+}
+
+.sinflow__resize-control.line.top {
+  top: 0;
+}
+
+.sinflow__resize-control.line.bottom {
+  top: 100%;
+}
+
+.sinflow__resize-control.handle.left {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.sinflow__resize-control.handle.right {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.sinflow__resize-control.handle.top {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+
+.sinflow__resize-control.handle.bottom {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+
+.sinflow__resize-control.handle.top.left {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.sinflow__resize-control.handle.top.right {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.sinflow__resize-control.handle.bottom.left {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+
+.sinflow__resize-control.handle.bottom.right {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}

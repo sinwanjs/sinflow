@@ -1,0 +1,73 @@
+# sinflow — interaction/controller
+
+> Source: src/interaction/controller.ts · Import: sinflow (type `InteractionProps`; the rest internal) · Types: dist/interaction/controller.d.ts
+
+## Purpose
+
+Everything the pointer, wheel and keyboard do on a canvas: dragging and selecting nodes, selecting edges, panning, zooming, the selection box, connecting and reconnecting, deleting. `SinFlow` attaches it to its pane on mount.
+
+## API
+
+- `InteractionProps<N, E>` (public; part of `SinFlowProps`): flags `nodesDraggable`, `nodesConnectable`, `elementsSelectable`, `selectNodesOnDrag` (all default true), `panOnDrag` (true, or the mouse buttons that pan), `panOnScroll` (false), `panOnScrollMode`, `panOnScrollSpeed` (0.5), `zoomOnScroll`, `zoomOnPinch`, `zoomOnDoubleClick`, `preventScrolling` (true), `selectionOnDrag` (false), `selectionMode` (full), keys `selectionKeyCode` ("Shift"), `multiSelectionKeyCode` ("Meta" on Apple, else "Control"), `panActivationKeyCode` ("Space"), `deleteKeyCode` (["Backspace", "Delete"]; `null` turns a key off), `snapToGrid`, `snapGrid` ([15, 15]), `nodeExtent`, `nodeDragThreshold` (1), `connectionMode` (strict), `connectionRadius` (20 px), `isValidConnection`, `edgesReconnectable` (true), `connectOnClick` (true), and the callbacks `onConnect`, `onConnectStart`, `onConnectEnd`, `onClickConnectStart`, `onClickConnectEnd`, `onReconnect`, `onReconnectStart`, `onReconnectEnd`, `onNodeClick`, `onNodeDoubleClick`, `onNodeContextMenu`, `onNodeMouseEnter`, `onNodeMouseLeave`, `onNodeDragStart`, `onNodeDrag`, `onNodeDragStop`, `onSelectionDragStart`, `onSelectionDrag`, `onSelectionDragStop`, `onSelectionStart`, `onSelectionEnd`, `onEdgeClick`, `onEdgeDoubleClick`, `onEdgeContextMenu`, `onEdgeMouseEnter`, `onEdgeMouseLeave`, `onPaneClick`, `onPaneContextMenu`.
+- `attachInteractions(pane, store, props)` (internal; `SinFlow`): attaches the listeners, returns the function that removes them (and ends a gesture in progress).
+- `GestureKind` (internal): `"dragging" | "panning" | "connecting" | "selecting"`, set as the pane's `data-gesture` attribute while that gesture runs and removed on release. The stylesheet uses it for the cursor (grabbing, crosshair, default) over everything in the pane.
+- `hitTest(target, pane)` (internal): `Hit`: `handle`, `reconnect`, `node`, `edge`, `pane`, or `none` for anything outside this flow, inside `.nopan`, or outside the viewport (plugins).
+- `Hit` (internal type).
+
+## How it works
+
+- **One gesture at a time**, tied to the pointer that started it: moves and releases of other pointers (a second finger, a pen) are ignored; move and release listeners live on `window` during the gesture, so leaving the pane does not end it. Decisions are made from the pressed element (`hitTest`), never by stopping propagation.
+- **Node**: press selects it (only it, unless it was already selected; the multi-selection key toggles it). Past `nodeDragThreshold` px every selected draggable node moves by the pointer's distance divided by the zoom, from where it started (snapped to `snapGrid`, kept inside `extent`: `"parent"` = the parent's box, a coordinate extent, or `nodeExtent` for top-level nodes). A selected child whose parent (or any ancestor) is dragged too only moves with the parent. Changes are `position` changes with `dragging: true`, then one with `dragging: false`. Without movement it is a click. `.nodrag` children and `dragHandle` (a selector the press must match) limit dragging.
+- **Edge**: press selects it (toggle with the multi key); release without movement is a click.
+- **Pane**: with the selection key (or `selectionOnDrag`), a drag draws the selection box (pane pixels in the store) and selects nodes inside it (or touching it, `partial`), and the visible, selectable edges whose ends are both selected; otherwise a drag with a `panOnDrag` button pans. A press and release without movement clears the selection and calls `onPaneClick`. Holding the pan key pans from anywhere; leaving the window releases it.
+- **Connecting**: press on a connectable handle (the flow, node and handle allow it) draws the connection line; every move finds the closest allowed handle within `connectionRadius` screen px and checks `isValidConnection`; the release is checked again where it happens, and a valid target calls `onConnect` with the connection oriented source to target. A press and release without movement never connects by drag (it would otherwise snap to a handle within the radius). A reconnect anchor does the same from the edge's other end and calls `onReconnect`.
+- **Connect on click** (`connectOnClick`, on by default): clicking a handle marks it (`connectingfrom`, `onClickConnectStart`); clicking a second handle connects them if `canPair` and `isValidConnection` allow it (`onConnect`), then `onClickConnectEnd` gets the state with `isValid`. Either order works: the connection is oriented source to target. A pane click, Escape, a dragged connection or the start node being deleted cancels it.
+- **Wheel**: zooms around the pointer (`2^(-deltaY × 0.002)`, lines × 0.05, pages × 1, pinch = ctrl-wheel × 10); with `panOnScroll` it pans instead (Shift scrolls sideways). `onMoveEnd` waits for 150 ms without wheel events.
+- **Touch pinch** (`zoomOnPinch`, default true): a second touch on the pane starts a pinch, unless the first is dragging a node, connecting or selecting (a one-finger pan hands over without a pane click). The zoom follows the distance between the first two fingers (within `minZoom`/`maxZoom`) around their starting midpoint, and moving the midpoint pans; `onMoveStart`/`onMove`/`onMoveEnd` report it. Lifting a finger ends the pinch; the other finger does nothing until it is lifted too.
+- **Double click** on the pane zooms in ×2 around the pointer (Shift: out); on a node or edge it calls the double-click callback. **Context menu** and **hover** (enter/leave) are routed the same way; when `panOnDrag` includes the right button (2), the pane's context menu is prevented and `onPaneContextMenu` is not called.
+- **Keyboard on a focused node or edge** (off with `disableKeyboardA11y`; only when the node or edge element itself has focus): Enter or Space selects it alone (with the multi-selection key: toggles it), Escape deselects it; neither works on a non-selectable one or while the flow is locked. An arrow key on a selected, draggable node moves every selected draggable node (children of a moved parent move with it) by 5 px, with Shift by 20, or by one `snapGrid` step snapped to the grid with `snapToGrid`, kept in `extent`/`nodeExtent`, as one position change each (not a drag: no drag callbacks); the flow's live region then announces `node.a11yDescription.ariaLiveMessage` with the focused node's new position.
+- **Focus**: a node focused after a key press (not a pointer press) and not fully inside the pane is centered, zoom kept (`autoPanOnNodeFocus`, default true).
+- **Delete key**: deletes the selected nodes and edges through `deleteElements` (so `onBeforeDelete` runs), not while typing in a field. Key repeat is ignored, and so is the key while an earlier delete is still waiting on `onBeforeDelete`.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useSinFlow, type SinFlowInstance } from "sinflow";
+
+let flow: SinFlowInstance | undefined;
+const Probe = cc(() => {
+  flow = useSinFlow();
+  return null;
+});
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: { label: "A" } }]} snapToGrid snapGrid={[10, 10]}>
+      <Probe />
+    </SinFlow>
+  )),
+  document.body,
+);
+
+const node = document.querySelector(".sinflow__node");
+const event = (type: string, x: number) => new PointerEvent(type, { bubbles: true, clientX: x, clientY: 0, pointerId: 1 });
+node?.dispatchEvent(event("pointerdown", 0));
+window.dispatchEvent(event("pointermove", 23));
+window.dispatchEvent(event("pointerup", 23));
+console.log(flow?.getNode("a")?.position.x, flow?.getNode("a")?.selected); // 20 true
+```
+
+## Pitfalls
+
+- **Content you put in the canvas (plugins, toolbars) does not pan or select**: it is outside the viewport. Inside a node, add `nopan` to an element that must not start a gesture, `nodrag` to one that must not drag the node, and `nowheel` to a scrollable element so the wheel scrolls it instead of zooming the canvas.
+- **A controlled flow must apply the changes** (`useNodesState`), or dragging and selecting show nothing.
+- `connectionRadius` is in screen pixels; it shrinks in flow units as you zoom in.
+- Reconnect anchors sit in the edge layer, under the nodes: grab an edge end just outside the node, not on the handle (that starts a new connection).
+
+## Related
+
+- [math](llms.math.txt), [keys](llms.keys.txt), [connection](llms.connection.txt), [selection](llms.selection.txt)
+- [../components/llms.sin-flow.txt](../components/llms.sin-flow.txt)
+- [../types/llms.interaction.txt](../types/llms.interaction.txt)

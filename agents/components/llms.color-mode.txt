@@ -1,0 +1,35 @@
+# sinflow — components/color-mode
+
+> Source: src/components/color-mode.ts · Import: internal · Types: dist/components/color-mode.d.ts
+
+## Purpose
+
+Turns `SinFlow`'s `colorMode` into the root's palette class, following the browser's color scheme for `"system"`.
+
+## API
+
+- `resolveColorMode(mode, prefersDark)` (internal; `SinFlow`'s root class): `"light"` when `mode` is undefined, `mode` itself for `"light"` and `"dark"`, and for `"system"` `"dark"` when `prefersDark`, else `"light"`.
+- `watchPrefersDark(onChange)` (internal; `SinFlow` from mount to unmount): calls `onChange(dark)` now and on each change of `(prefers-color-scheme: dark)`, and returns the function that stops listening. Without `matchMedia` it calls `onChange(false)` once.
+
+## How it works
+
+`SinFlow` keeps the scheme in a signal, set by `watchPrefersDark` from `onMounted` and released in `onUnmounted`, and builds its class from it and the `colorMode` prop: `sinflow light`, `sinflow dark`, then your `class`. A change of either updates the class in place.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+mount(cc(() => <SinFlow colorMode="dark" class="editor" defaultNodes={[]} />), document.body);
+console.log(document.querySelector(".sinflow")?.getAttribute("class")); // sinflow dark editor
+```
+
+## Pitfalls
+
+- The class is on the flow's root only. A `Portal` that renders outside the flow does not get the palette: put `class="sinflow dark"` (or your own variables) on that container.
+
+## Related
+
+- [sin-flow](llms.sin-flow.txt), [../types/llms.display.txt](../types/llms.display.txt)

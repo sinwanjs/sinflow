@@ -1,0 +1,51 @@
+# sinflow — interaction/selection
+
+> Source: src/interaction/selection.ts · Import: internal · Types: dist/interaction/selection.d.ts
+
+## Purpose
+
+Selection as changes: what to send to make a set selected, and what is selected now.
+
+## API
+
+- `selectionChanges(items, selected)` (internal; the gestures): `select` changes for exactly the items whose `selected` flag differs from `selected(item)`.
+- `selectedElements(nodes, edges)` (internal; `onSelectionChange`, deleting): the selected nodes and edges in order.
+- `selectionKey(nodes, edges)` (internal; `SinFlow`'s selection effect): a string that changes only when the selected ids change.
+- `dragRoots(ids, parentOf)` (internal; node drag): the ids with no ancestor among `ids`, so a child selected with its parent moves only through the parent; a `parentId` cycle ends the walk.
+- `SelectChange` (internal type).
+
+## How it works
+
+Selecting is never a direct write: it is `select` changes through the store, so a controlled flow sees them in `onNodesChange`/`onEdgesChange` and decides.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow } from "sinflow";
+
+const seen: string[] = [];
+mount(
+  cc(() => (
+    <SinFlow
+      defaultNodes={[{ id: "a", position: { x: 0, y: 0 }, data: {} }]}
+      onSelectionChange={({ nodes }) => seen.push(nodes.map((n) => n.id).join(",") || "none")}
+    />
+  )),
+  document.body,
+);
+const press = (type: string) => new PointerEvent(type, { bubbles: true, clientX: 5, clientY: 5, pointerId: 1 });
+document.querySelector(".sinflow__node")?.dispatchEvent(press("pointerdown"));
+window.dispatchEvent(press("pointerup"));
+await Promise.resolve();
+console.log(seen.join(" ")); // a
+```
+
+## Pitfalls
+
+- `onSelectionChange` runs after the change is applied (a microtask later); in a controlled flow only once the app applies the `select` changes.
+
+## Related
+
+- [controller](llms.controller.txt), [../hooks/llms.use-on-change.txt](../hooks/llms.use-on-change.txt)

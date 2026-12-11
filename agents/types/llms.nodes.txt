@@ -1,0 +1,50 @@
+# sinflow/types — nodes
+
+> Source: src/types/nodes.ts · Import: sinflow/types (also sinflow) · Types: dist/types/nodes.d.ts
+
+## Purpose
+
+The `Node` type, generic over its data and its type key, and the handle types a node declares or that measurement produces.
+
+## API
+
+- `Node<D, T>` (public): a graph node. Required: `id`, `position`, `data: D`. `T` is the node type key (`type?: T`). Optional fields: `sourcePosition`, `targetPosition`, `hidden`, `selected`, `dragging`, `resizing`, `draggable`, `selectable`, `connectable`, `deletable`, `focusable`, `dragHandle`, `width`, `height`, `initialWidth`, `initialHeight`, `measured`, `parentId`, `zIndex`, `extent`, `expandParent`, `origin`, `handles`, `ariaLabel`, `ariaRole` (the wrapper's role; default `"group"` while focusable), `domAttributes` (`DomAttributes`, extra attributes on the wrapper), `class`, `style`.
+- `NodeData` (public): `Record<string, unknown>`, the constraint on `D`.
+- `HandleType` (public): `"source" | "target"`.
+- `NodeHandle` (public): a handle declared on a node before measuring (`type`, `position`, `x`, `y`, optional `id`, `width`, `height`).
+- `Handle` (public): a measured handle with its `nodeId` and box relative to the node.
+
+## How it works
+
+Types only. One type per node kind gives each kind its own data: `Node<{ title: string }, "task">` cannot be assigned where `Node<{ text: string }, "note">` is expected, and a union of kinds narrows on `type`. Size is read in this order: `measured`, then `width`/`height`, then `initialWidth`/`initialHeight` (see `getNodeDimensions` in core/bounds). A child's `position` (with `parentId`) is relative to its parent's top-left corner.
+
+## Examples
+
+```ts
+import type { Node } from "sinflow/types";
+
+type TaskNode = Node<{ title: string; done: boolean }, "task">;
+type NoteNode = Node<{ text: string }, "note">;
+type AppNode = TaskNode | NoteNode;
+
+function label(node: AppNode): string {
+  return node.type === "task" ? node.data.title : node.data.text;
+}
+
+const nodes: AppNode[] = [
+  { id: "1", type: "task", position: { x: 0, y: 0 }, data: { title: "Ship", done: false } },
+  { id: "2", type: "note", position: { x: 0, y: 80 }, data: { text: "Before Friday" } },
+];
+console.log(nodes.map(label).join(" / ")); // Ship / Before Friday
+```
+
+## Pitfalls
+
+- `data` must be a type literal or `type` alias (`{ title: string }`). An `interface` has no implicit index signature, so it does not satisfy `NodeData` (`Record<string, unknown>`); declare data shapes with `type`.
+- Narrowing on `node.type` only works when `type` is set: an `AppNode` whose `type` is omitted matches neither branch's literal.
+- Sinwan uses `class`, not React's `className`; `style` is a CSS string.
+
+## Related
+
+- [geometry](llms.geometry.txt), [edges](llms.edges.txt), [changes](llms.changes.txt)
+- [../core/llms.guards.txt](../core/llms.guards.txt): `isNode`

@@ -1,0 +1,45 @@
+# sinflow/core — graph
+
+> Source: src/core/graph.ts · Import: sinflow/core (also sinflow) · Types: dist/core/graph.d.ts
+
+## Purpose
+
+Walk the graph: the nodes after or before a node, and the edges touching a set of nodes.
+
+## API
+
+- `getOutgoers(node, nodes, edges): N[]` (public): nodes an edge leads to from `node`, in the order of `nodes`, each once.
+- `getIncomers(node, nodes, edges): N[]` (public): nodes an edge leads from into `node`, in the order of `nodes`, each once.
+- `getConnectedEdges(nodes, edges): E[]` (public): edges whose source or target is one of `nodes`, in the order of `edges`.
+- `NodeRef` (internal): `Pick<Node, "id">`; every function takes `{ id }` as well as a full node.
+
+## How it works
+
+Each call collects the matching ids in a `Set`, then filters the list once: O(nodes + edges). A self-loop makes a node its own outgoer and incomer. The return type keeps your node or edge type.
+
+## Examples
+
+```ts
+import { getConnectedEdges, getIncomers, getOutgoers, type Edge, type Node } from "sinflow";
+
+const node = (id: string): Node => ({ id, position: { x: 0, y: 0 }, data: {} });
+const nodes = ["a", "b", "c"].map(node);
+const edges: Edge[] = [
+  { id: "a-b", source: "a", target: "b" },
+  { id: "a-c", source: "a", target: "c" },
+  { id: "b-c", source: "b", target: "c" },
+];
+
+console.log(getOutgoers({ id: "a" }, nodes, edges).map((n) => n.id).join(",")); // b,c
+console.log(getIncomers({ id: "c" }, nodes, edges).map((n) => n.id).join(",")); // a,b
+console.log(getConnectedEdges([{ id: "b" }], edges).map((e) => e.id).join(",")); // a-b,b-c
+```
+
+## Pitfalls
+
+- These look one step away only; walk them in a loop (with a visited set) for all descendants or ancestors.
+- Hidden nodes and edges are included; filter `hidden` first if they should not count.
+
+## Related
+
+- [../types/llms.nodes.txt](../types/llms.nodes.txt), [../types/llms.edges.txt](../types/llms.edges.txt)

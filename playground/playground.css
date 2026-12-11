@@ -1,0 +1,69 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.playground {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.playground header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddd;
+  font-size: 13px;
+}
+
+.task {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 120px;
+  padding: 10px 12px;
+  border: 1px solid #1a192b;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.task.done {
+  background: #e7f7ee;
+}
+
+.task strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.note {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff;
+  font: 12px sans-serif;
+  color: #555;
+  box-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.08);
+}
+
+.flow-note {
+  position: absolute;
+  font: 11px sans-serif;
+  color: #888;
+  white-space: nowrap;
+}
+
+.edge-chip {
+  padding: 2px 6px;
+  border: 1px solid #d33;
+  border-radius: 10px;
+  background: #fff;
+  color: #d33;
+  font: 11px sans-serif;
+  pointer-events: all;
+}

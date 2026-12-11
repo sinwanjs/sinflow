@@ -1,0 +1,43 @@
+# sinflow — store/viewport
+
+> Source: src/store/viewport.ts · Import: internal (not exported) · Types: dist/store/viewport.d.ts
+
+## Purpose
+
+Small viewport calculations shared by the store and the instance.
+
+## API
+
+- `clampZoom(zoom, minZoom, maxZoom)` (internal; store and instance): the zoom limited to the range.
+- `sameViewport(a, b)` (internal; store `setViewport`): true when `x`, `y` and `zoom` are equal.
+- `zoomAround(viewport, zoom, anchor)` (internal; instance `zoomTo`/`zoomIn`/`zoomOut`): the viewport at `zoom` that keeps the flow point under the screen point `anchor` in place.
+
+## How it works
+
+`zoomAround` converts the anchor to flow coordinates with the old viewport (`(anchor - translate) / zoom`), then places that flow point back under the anchor at the new zoom (`translate = anchor - flowPoint * zoom`).
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlowProvider, useSinFlow, useStoreApi } from "sinflow";
+
+const Probe = cc(() => {
+  useStoreApi().setPaneSize({ width: 800, height: 600 });
+  const flow = useSinFlow();
+  flow.zoomTo(2);
+  console.log(JSON.stringify(flow.getViewport())); // {"x":-400,"y":-300,"zoom":2}
+  return <p />;
+});
+
+mount(cc(() => <SinFlowProvider><Probe /></SinFlowProvider>), document.body);
+```
+
+## Pitfalls
+
+- Zooming clamps first, then anchors: at a limit the anchor still holds.
+
+## Related
+
+- [instance](llms.instance.txt), [flow-store](llms.flow-store.txt)

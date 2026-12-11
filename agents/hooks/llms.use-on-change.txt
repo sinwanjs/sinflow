@@ -1,0 +1,46 @@
+# sinflow — hooks/use-on-change
+
+> Source: src/hooks/use-on-change.ts · Import: sinflow · Types: dist/hooks/use-on-change.d.ts
+
+## Purpose
+
+Listen to selection changes and user viewport moves from any component inside a flow, without threading callbacks through the canvas props.
+
+## API
+
+- `useOnSelectionChange({ onChange })` (public): calls `onChange({ nodes, edges })` with the selected elements whenever the selection changes.
+- `useOnViewportChange({ onStart, onChange, onEnd })` (public): calls them as the user pans or zooms (drag, wheel), with the event and the viewport.
+
+## How it works
+
+Both add a listener to the store and remove it when the component unmounts. Selection changes are emitted by `SinFlow` once per changed set of selected ids; viewport moves by the interaction controller (programmatic `setViewport`/`fitView` do not emit them).
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useOnViewportChange } from "sinflow";
+
+const moves: string[] = [];
+const Watch = cc(() => {
+  useOnViewportChange({ onEnd: (_, viewport) => moves.push(`${viewport.x},${viewport.y}`) });
+  return null;
+});
+
+mount(cc(() => <SinFlow defaultNodes={[]}><Watch /></SinFlow>), document.body);
+const pane = document.querySelector(".sinflow");
+const event = (type: string, x: number) => new PointerEvent(type, { bubbles: true, clientX: x, clientY: 10, pointerId: 1 });
+pane?.dispatchEvent(event("pointerdown", 10));
+window.dispatchEvent(event("pointermove", 60));
+window.dispatchEvent(event("pointerup", 60));
+console.log(moves.join(" ")); // 50,0
+```
+
+## Pitfalls
+
+- They need a flow above them (`SinFlow` or `SinFlowProvider`); call them in the setup.
+
+## Related
+
+- [../interaction/llms.selection.txt](../interaction/llms.selection.txt), [../interaction/llms.controller.txt](../interaction/llms.controller.txt)

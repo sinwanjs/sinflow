@@ -1,0 +1,42 @@
+# sinflow — store/aria-labels
+
+> Source: src/store/aria-labels.ts · Import: internal (not exported) · Types: dist/store/aria-labels.d.ts
+
+## Purpose
+
+The English defaults of `AriaLabelConfig` and how `ariaLabelConfig` is laid over them.
+
+## API
+
+- `DEFAULT_ARIA_LABEL_CONFIG` (internal): node description `"Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel."`; keyboard-disabled description `"Select a node with the pointer. Press delete to remove the selected nodes."`; live message `"Moved selected node <direction>. New position, x: <x>, y: <y>"`; edge description `"Press enter or space to select an edge. You can then press delete to remove it or escape to cancel."`; `"Control Panel"`, `"Zoom In"`, `"Zoom Out"`, `"Fit View"`, `"Toggle Interactivity"`, `"Mini Map"`, `"Handle"`.
+- `withAriaLabelDefaults(config)` (internal; `store.ariaLabelConfig()`): every key of `config` that has a value, the default for the rest (an `undefined` value keeps the default).
+
+## How it works
+
+The store reads `ariaLabelConfig` live, so a new object (another language) updates the descriptions, the control and minimap labels and the next announcement.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { Controls, SinFlow } from "sinflow";
+
+mount(
+  cc(() => (
+    <SinFlow defaultNodes={[]} ariaLabelConfig={{ "controls.zoomIn.ariaLabel": "Vergrößern" }}>
+      <Controls />
+    </SinFlow>
+  )),
+  document.body,
+);
+console.log(document.querySelector(".sinflow__controls-zoomin")?.getAttribute("aria-label")); // Vergrößern
+```
+
+## Pitfalls
+
+- An inline object literal makes a new config on every render of the parent; that is fine (the store only reads it), but hoist it if you compare configs yourself.
+
+## Related
+
+- [flow-store](llms.flow-store.txt), [../types/llms.a11y.txt](../types/llms.a11y.txt)

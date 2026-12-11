@@ -1,0 +1,55 @@
+# sinflow — overlays/edge-toolbar
+
+> Source: src/overlays/edge-toolbar.tsx · Import: sinflow · Types: dist/overlays/edge-toolbar.d.ts
+
+## Purpose
+
+`EdgeToolbar` shows buttons on a point of an edge, usually its label point, that follow the view but keep their size.
+
+## API
+
+- `EdgeToolbar` (public): component. Put it in a custom edge component.
+- `EdgeToolbarProps` (public): `edgeId` (required: there is no edge context), `x`, `y` (flow coordinates, such as `labelX`/`labelY` from a path helper), `isVisible` (default: while the edge is selected), `alignX`, `alignY` (`Align`, default center), `class`, `style`, `children`.
+
+## How it works
+
+It renders `<div class="sinflow__edge-toolbar" data-id>` through a `Portal` into the canvas's overlay layer, transformed so its alignment point sits on `(x, y)` in pane pixels. It is outside the viewport, so pointer input on it never pans or selects. A missing or hidden edge renders nothing.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { computed, nextTick } from "sinwan/reactivity";
+import { mount } from "sinwan/renderer";
+import { BaseEdge, EdgeToolbar, getStraightPath, SinFlow, type EdgeProps } from "sinflow";
+
+const Cuttable = cc<EdgeProps>((props) => {
+  const edge = computed(() => getStraightPath(props));
+  return (
+    <>
+      <BaseEdge path={edge.value[0]} />
+      <EdgeToolbar edgeId={props.id} x={edge.value[1]} y={edge.value[2]} isVisible>
+        <button>cut</button>
+      </EdgeToolbar>
+    </>
+  );
+});
+
+const nodes = [
+  { id: "a", position: { x: 0, y: 0 }, width: 100, height: 40, handles: [{ id: null, type: "source" as const, position: "bottom" as const, x: 45, y: 36, width: 10, height: 8 }], data: {} },
+  { id: "b", position: { x: 0, y: 200 }, width: 100, height: 40, handles: [{ id: null, type: "target" as const, position: "top" as const, x: 45, y: -4, width: 10, height: 8 }], data: {} },
+];
+mount(cc(() => <SinFlow defaultNodes={nodes} defaultEdges={[{ id: "e", source: "a", target: "b", type: "cut" }]} edgeTypes={{ cut: Cuttable }} />), document.body);
+await nextTick();
+console.log(document.querySelector(".sinflow__edge-toolbar")?.getAttribute("style")); // transform: translate(50px,120px) translate(-50%,-50%);
+```
+
+## Pitfalls
+
+- Pass the edge's `id` as `edgeId`; it decides visibility and the `data-id`.
+- `x`/`y` are flow coordinates, not pixels.
+- Keep the path live (`computed(() => getStraightPath(props))`): destructuring it in the component body reads it once, so the toolbar would not follow the edge.
+
+## Related
+
+- [node-toolbar](llms.node-toolbar.txt), [edge-label-renderer](llms.edge-label-renderer.txt)

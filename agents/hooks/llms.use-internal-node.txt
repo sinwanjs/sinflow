@@ -1,0 +1,45 @@
+# sinflow — hooks/use-internal-node
+
+> Source: src/hooks/use-internal-node.ts · Import: sinflow · Types: dist/hooks/use-internal-node.d.ts
+
+## Purpose
+
+Read a node's measured state, know when the whole graph is measured, and ask for a new measurement.
+
+## API
+
+- `useInternalNode<N>(id)` (public): `Computed<InternalNode<N> | undefined>`: the node, its box (`rect()`) and its handles (`handles()`), live.
+- `useNodesInitialized(options?)` (public): `Computed<boolean>`: true once there are nodes and every one (hidden ones only with `{ includeHiddenNodes: true }`) has a measured width and height; false again while a new node waits.
+- `useUpdateNodeInternals()` (public): returns `(ids: string | string[]) => void`, which measures those nodes again (size and handles).
+
+## How it works
+
+They read the store from the nearest flow. `useUpdateNodeInternals` calls the measurement each node wrapper registered; ids without a rendered node are ignored.
+
+## Examples
+
+```tsx
+import { cc } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { SinFlow, useInternalNode, useNodesInitialized } from "sinflow";
+
+const Info = cc(() => {
+  const node = useInternalNode("a");
+  const ready = useNodesInitialized();
+  console.log(node.value?.rect().x, ready.value); // 40 false
+  return null;
+});
+
+mount(cc(() => <SinFlow defaultNodes={[{ id: "a", position: { x: 40, y: 0 }, data: {} }]}><Info /></SinFlow>), document.body);
+```
+
+Without layout (as here) nodes are never measured, so `useNodesInitialized` stays false; in a browser it turns true right after mount.
+
+## Pitfalls
+
+- Call `useUpdateNodeInternals()` in the component setup and keep the function; call the function later (after adding a `Handle`, for example).
+- On a controlled flow, measurements are changes: `useNodesInitialized` turns true only after `onNodesChange` applies them.
+
+## Related
+
+- [../components/llms.node-renderer.txt](../components/llms.node-renderer.txt), [use-store](llms.use-store.txt)

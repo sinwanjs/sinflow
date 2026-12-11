@@ -1,0 +1,50 @@
+# sinflow/types — edges
+
+> Source: src/types/edges.ts · Import: sinflow/types (also sinflow) · Types: dist/types/edges.d.ts
+
+## Purpose
+
+The `Edge` type, connections, arrowheads, the path shapes, and the tuple every edge path helper returns.
+
+## API
+
+- `Edge<D, T>` (public): an edge from `source` to `target` (node ids). Required: `id`, `source`, `target`. Optional: `type?: T`, `sourceHandle`, `targetHandle`, `data?: D`, `label`, `labelStyle`, `labelShowBg`, `labelBgStyle`, `labelBgPadding` (`[x, y]`), `labelBgBorderRadius`, `animated`, `hidden`, `deletable`, `selectable`, `selected`, `focusable`, `reconnectable`, `markerStart`, `markerEnd`, `zIndex`, `interactionWidth`, `ariaLabel` (default `"Edge from <source> to <target>"`), `ariaRole` (default `"group"` while focusable, else `"img"`), `domAttributes` (`DomAttributes`, extra attributes on the edge's `<g>`), `class`, `style`.
+- `EdgeData` (public): `Record<string, unknown>`, the constraint on `D`.
+- `Connection` (public): `{ source, target, sourceHandle, targetHandle }` with handles `string | null`; what connecting two handles produces.
+- `EdgeMarker` (public): an arrowhead: `type`, optional `color`, `width`, `height`, `markerUnits`, `orient`, `strokeWidth`.
+- `MarkerType` (public): constant `{ Arrow: "arrow", ArrowClosed: "arrowclosed" }` and its union type.
+- `ConnectionLineType` (public): constant `{ Bezier: "default", Straight: "straight", Step: "step", SmoothStep: "smoothstep", SimpleBezier: "simplebezier" }` and its union type.
+- `EdgePathResult` (public): `readonly [path, labelX, labelY, offsetX, offsetY]`.
+
+## How it works
+
+Types plus two `as const` objects. A `Connection` has no `id`; `addEdge` turns it into an edge. Edge `data` is optional, unlike node `data`.
+
+## Examples
+
+```ts
+import { MarkerType, type Edge } from "sinflow/types";
+
+type LinkEdge = Edge<{ weight: number }, "link">;
+
+const edge: LinkEdge = {
+  id: "a-b",
+  source: "a",
+  target: "b",
+  type: "link",
+  data: { weight: 3 },
+  markerEnd: { type: MarkerType.ArrowClosed },
+};
+console.log(edge.data?.weight, typeof edge.markerEnd === "object" ? edge.markerEnd.type : edge.markerEnd); // 3 arrowclosed
+```
+
+## Pitfalls
+
+- `sourceHandle`/`targetHandle` of `null` and missing are the same handle (the node's only or default handle); `addEdge` treats them as equal.
+- `ConnectionLineType.Bezier` is `"default"`, matching React Flow's default edge type name.
+
+## Related
+
+- [nodes](llms.nodes.txt), [changes](llms.changes.txt)
+- [../core/llms.edges.txt](../core/llms.edges.txt): `addEdge`, `reconnectEdge`
+- [../core/llms.bezier.txt](../core/llms.bezier.txt), [../core/llms.smooth-step.txt](../core/llms.smooth-step.txt), [../core/llms.straight.txt](../core/llms.straight.txt): helpers returning `EdgePathResult`
