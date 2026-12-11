@@ -158,7 +158,10 @@ describe("focusable nodes and edges", () => {
 
 describe("keyboard selection", () => {
   test("Enter and Space select the focused node alone, Escape deselects it, the multi key toggles", async () => {
-    const flow = await mountFlow({ defaultNodes: [box("a", 0, 0, { selected: true }), box("b", 200, 0), box("c", 400, 0, { selectable: false })] });
+    const flow = await mountFlow({
+      multiSelectionKeyCode: "Meta",
+      defaultNodes: [box("a", 0, 0, { selected: true }), box("b", 200, 0), box("c", 400, 0, { selectable: false })],
+    });
     const enter = press(flow.node("b"), "Enter");
     await settle();
     expect(enter.defaultPrevented).toBe(true);
@@ -188,6 +191,7 @@ describe("keyboard selection", () => {
 
   test("edges answer the same keys; nothing answers while disableKeyboardA11y or locked", async () => {
     const flow = await mountFlow({
+      multiSelectionKeyCode: "Meta",
       defaultNodes: [box("a", 0, 0), box("b", 200, 0, { selected: true })],
       defaultEdges: [{ id: "ab", source: "a", target: "b" }, { id: "ba", source: "b", target: "a", selectable: false }],
     });
