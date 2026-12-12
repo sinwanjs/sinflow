@@ -35,8 +35,16 @@ function assertUniqueIds(items: readonly { id: string }[], kind: string): void {
   }
 }
 
-/** A collection of `initial` items; `kind` (`"node"`, `"edge"`) names them in errors. Internal: the store's node and edge lists. */
-export function createCollection<T extends { id: string }>(initial: readonly T[], kind: string): Collection<T> {
+/**
+ * A collection of `initial` items; `kind` (`"node"`, `"edge"`) names them in
+ * errors, and `onRemove` runs for each entry a reconcile drops, after the list
+ * has changed. Internal: the store's node and edge lists.
+ */
+export function createCollection<T extends { id: string }>(
+  initial: readonly T[],
+  kind: string,
+  onRemove?: (entry: Entry<T>) => void,
+): Collection<T> {
   assertUniqueIds(initial, kind);
   const lookup = new Map<string, Entry<T>>();
   const toEntry = (item: T): Entry<T> => {
@@ -60,7 +68,8 @@ export function createCollection<T extends { id: string }>(initial: readonly T[]
       assertUniqueIds(next, kind);
       const current = list.peek();
       const nextIds = new Set(next.map((item) => item.id));
-      for (const entry of current) if (!nextIds.has(entry.id)) lookup.delete(entry.id);
+      const removed = current.filter((entry) => !nextIds.has(entry.id));
+      for (const entry of removed) lookup.delete(entry.id);
       let reordered = current.length !== next.length;
       const entries = next.map((item, index) => {
         const existing = lookup.get(item.id);
@@ -70,6 +79,7 @@ export function createCollection<T extends { id: string }>(initial: readonly T[]
         return entry;
       });
       if (reordered) list.value = entries;
+      if (onRemove) for (const entry of removed) onRemove(entry);
     },
   };
 }

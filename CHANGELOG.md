@@ -2,6 +2,12 @@
 
 All notable changes to **sinflow** are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/) and sinflow adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] — Deleting an Edge No Longer Freezes Its Nodes
+
+### Fixed
+
+- **Nodes at the ends of a deleted edge can be dragged again.** Each node's box (`InternalNode.rect`) is a `computed` created the first time something asks for the node, and it was owned by whichever component asked first, usually the edge drawn to it. Deleting that edge disposed the box, so the node stayed where it was when dragged (only its selection changed), and connecting it again did not help. The store now owns each box in a scope of its own, disposed when the node is removed or the flow unmounts.
+
 ## [1.0.1] — Focus No Longer Scrolls the Pane
 
 ### Fixed

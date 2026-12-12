@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { effect, flushSync } from "sinwan/reactivity";
+import { effect, flushSync, setActiveEffectScope, type EffectScope } from "sinwan/reactivity";
 import { createFlowStore, type FlowStoreOptions } from "../../src/store/flow-store";
 import type { EdgeChange, NodeChange } from "../../src/types/changes";
 import type { Edge } from "../../src/types/edges";
@@ -14,6 +14,16 @@ const node = (id: string, x = 0, extra: Partial<Node> = {}): Node => ({
   ...extra,
 });
 const edge = (id: string, source = "a", target = "b"): Edge => ({ id, source, target });
+
+function inScope<T>(create: () => T): { value: T; dispose: () => void } {
+  const scope: EffectScope = { effects: [] };
+  const previous = setActiveEffectScope(scope);
+  try {
+    return { value: create(), dispose: () => scope.effects.splice(0).forEach((cleanup) => cleanup()) };
+  } finally {
+    setActiveEffectScope(previous);
+  }
+}
 
 function recorder() {
   const nodeChanges: NodeChange[][] = [];
@@ -149,6 +159,38 @@ describe("createFlowStore", () => {
     flushSync();
     expect(seen).toEqual([60, 160]);
     stop();
+  });
+
+  test("keeps a node's box following it after the scope that first read it is disposed", () => {
+    const store = createFlowStore({ defaultNodes: [node("a"), node("b")] });
+    const firstReader = inScope(() => store.internalNode("b")?.rect().x);
+    expect(firstReader.value).toBe(0);
+    firstReader.dispose();
+    store.triggerNodeChanges([{ type: "position", id: "b", position: { x: 50, y: 0 } }]);
+    expect(store.internalNode("b")?.rect().x).toBe(50);
+  });
+
+  test("releases a removed node's box, and gives a node added again a new one", () => {
+    const store = createFlowStore({ defaultNodes: [node("parent", 100), node("child", 10, { parentId: "parent" })] });
+    const child = store.internalNode("child");
+    expect(child?.rect().x).toBe(110);
+    store.triggerNodeChanges([{ type: "remove", id: "child" }]);
+    store.triggerNodeChanges([{ type: "position", id: "parent", position: { x: 300, y: 0 } }]);
+    expect(child?.rect().x).toBe(110);
+    store.triggerNodeChanges([{ type: "add", item: node("child", 10, { parentId: "parent" }) }]);
+    const added = store.internalNode("child");
+    expect(added).not.toBe(child);
+    expect(added?.rect().x).toBe(310);
+  });
+
+  test("releases every node's box when the scope that created the store is disposed", () => {
+    const flow = inScope(() => createFlowStore({ defaultNodes: [node("a")] }));
+    const a = flow.value.internalNode("a");
+    expect(a?.rect().x).toBe(0);
+    flow.dispose();
+    flow.value.triggerNodeChanges([{ type: "position", id: "a", position: { x: 50, y: 0 } }]);
+    expect(a?.rect().x).toBe(0);
+    expect(flow.value.internalNode("a")?.rect().x).toBe(50);
   });
 
   test("clamps the starting and set viewport, and skips equal writes", () => {

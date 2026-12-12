@@ -1,4 +1,4 @@
-import { computed, signal, type Signal } from "sinwan/reactivity";
+import { computed, getActiveEffectScope, setActiveEffectScope, signal, type Computed, type EffectScope, type Signal } from "sinwan/reactivity";
 import { getNodeDimensions, getNodeTopLeft, type NodeLookup } from "../core/bounds";
 import type { AriaLabelConfig } from "../types/a11y";
 import type { ZIndexMode } from "../types/display";
@@ -219,7 +219,20 @@ export function createFlowStore<N extends Node = Node, E extends Edge = Edge>(
     }
     return options[key];
   };
-  const nodes: Collection<N> = createCollection(options.defaultNodes ?? [], "node");
+  const owner = getActiveEffectScope();
+  const internal = new WeakMap<Entry<N>, InternalNode<N>>();
+  const internalScopes = new Map<Entry<N>, EffectScope>();
+  const disposeInternal = (entry: Entry<N>) => {
+    const scope = internalScopes.get(entry);
+    if (!scope) return;
+    internalScopes.delete(entry);
+    internal.delete(entry);
+    for (const cleanup of scope.effects.splice(0)) cleanup();
+  };
+  owner?.effects.push(() => {
+    for (const entry of [...internalScopes.keys()]) disposeInternal(entry);
+  });
+  const nodes: Collection<N> = createCollection(options.defaultNodes ?? [], "node", disposeInternal);
   const edges: Collection<E> = createCollection(options.defaultEdges ?? [], "edge");
   const minZoom = () => option("minZoom") ?? 0.5;
   const maxZoom = () => option("maxZoom") ?? 2;
@@ -247,7 +260,6 @@ export function createFlowStore<N extends Node = Node, E extends Edge = Edge>(
     measuredHandles.set(entry, created);
     return created;
   };
-  const internal = new WeakMap<Entry<N>, InternalNode<N>>();
   const zIndexSettings = (): ZIndexSettings => ({
     mode: option("zIndexMode") ?? "basic",
     elevateNodesOnSelect: option("elevateNodesOnSelect") !== false,
@@ -257,10 +269,18 @@ export function createFlowStore<N extends Node = Node, E extends Edge = Edge>(
     const existing = internal.get(entry);
     if (existing) return existing;
     const node = () => entry.value.value;
-    const rect = computed(() => {
-      const current = node();
-      return { ...getNodeTopLeft(current, lookup, nodeOrigin(), false), ...getNodeDimensions(current) };
-    });
+    const scope: EffectScope = { effects: [] };
+    const previous = setActiveEffectScope(scope);
+    let rect: Computed<Rect>;
+    try {
+      rect = computed(() => {
+        const current = node();
+        return { ...getNodeTopLeft(current, lookup, nodeOrigin(), false), ...getNodeDimensions(current) };
+      });
+    } finally {
+      setActiveEffectScope(previous);
+    }
+    internalScopes.set(entry, scope);
     const created: InternalNode<N> = {
       id: entry.id,
       node,

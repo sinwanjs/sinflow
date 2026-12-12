@@ -64,6 +64,23 @@ describe("dragging nodes", () => {
     flow.unmount();
   });
 
+  test("moves both ends of a deleted edge, also after they are connected again", async () => {
+    const flow = await mountFlow({ defaultNodes: [box("a", 0, 0), box("b", 300, 0)], defaultEdges: [{ id: "e", source: "a", target: "b" }] });
+    const placed = (id: string) => flow.node(id).getAttribute("style")?.match(/translate\([^)]*\)/)?.[0];
+    await flow.flow.deleteElements({ edges: [{ id: "e" }] });
+    await settle();
+    drag(flow.node("a"), 10, 10, 20, 40);
+    drag(flow.node("b"), 310, 10, 30, 50);
+    await settle();
+    expect([placed("a"), placed("b")]).toEqual(["translate(20px,40px)", "translate(330px,50px)"]);
+    flow.flow.addEdges([{ id: "again", source: "a", target: "b" }]);
+    await settle();
+    drag(flow.node("b"), 340, 60, 10, 10);
+    await settle();
+    expect(placed("b")).toBe("translate(340px,60px)");
+    flow.unmount();
+  });
+
   test("moves every selected node together and reports the selection drag", async () => {
     const events: string[] = [];
     const flow = await mountFlow({

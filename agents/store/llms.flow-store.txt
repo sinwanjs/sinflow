@@ -21,7 +21,7 @@ The state of one flow: nodes and edges (each in its own signal), the viewport an
 - **Options are read when used**, never copied: pass live props and a new `minZoom` or `onNodesChange` applies at once. Only `defaultNodes`, `defaultEdges` and `defaultViewport` are read once, at creation. `option(key)` returns the value of the last `bind`-ed layer that defines it, else the creation options: a `SinFlow` inside a `SinFlowProvider` binds its props this way until it unmounts.
 - **Measurement**: node wrappers report sizes as `dimensions` changes, store handles with `setNodeHandles` (no write when equal) and register a re-measure function (`registerNodeInternals`), which `updateNodeInternals(ids)` calls. `internalNode.handles()` returns the measured handles, or the node's declared `handles` before any are measured.
 - **Pane**: the canvas sets `paneSize` (tracked) and `paneElement` (for screen conversions). `id` (`sinflow-1`, …) prefixes marker ids.
-- `rect()` of an internal node reads its parent chain through the store, so a child's box follows its parent.
+- `rect()` of an internal node reads its parent chain through the store, so a child's box follows its parent. It is a `computed` created the first time anything asks for the node, inside a scope of its own that the store owns, not the caller's: an edge, hook or plugin that asked first can unmount without freezing the box. The store disposes it when the node is removed (the collection's `onRemove`), so a removed child leaves no subscription on its parent, and disposes every remaining one with the scope the store was created in (the `SinFlow` or `SinFlowProvider` setup). A node added again with the same id gets a new internal node.
 - `setViewport` clamps the zoom, keeps the pane inside `translateExtent` once the pane has a size, and skips the write when nothing changed; `setPaneSize` skips equal sizes.
 - A node whose `parentId` is missing or makes a cycle gets a box as if it had no parent (the canvas reports it), instead of throwing while rendering.
 
@@ -57,6 +57,7 @@ mount(cc(() => <SinFlowProvider defaultNodes={nodes}><Probe /></SinFlowProvider>
 ## Pitfalls
 
 - Create the store in a component setup (as `SinFlowProvider` does): its `computed`s are then disposed with the component.
+- A `computed` created lazily and cached for later readers takes the scope active at creation, so it dies with whichever component asked first. Before 1.0.2 an internal node's `rect` did: deleting the edge that first read a node froze that node (it no longer moved when dragged, even after reconnecting). Create shared cached `computed`s under a scope you own (`setActiveEffectScope`) and dispose that scope yourself.
 - Writing `controlledNodes: true` without passing the app's list back with `syncNodes` freezes the flow: changes are reported but never shown.
 - Inside a flow, change nodes through changes (`triggerNodeChanges`, the instance methods), not by mutating node objects: signals compare by identity.
 

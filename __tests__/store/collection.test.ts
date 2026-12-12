@@ -52,6 +52,22 @@ describe("createCollection", () => {
     expect(items.entries().map((entry) => entry.id)).toEqual(["d", "a", "c"]);
   });
 
+  test("reports each dropped entry once, after the list changed, and not kept or reordered ones", () => {
+    const dropped: string[] = [];
+    const items = createCollection([item("a"), item("b"), item("c")], "node", (entry) => {
+      dropped.push(`${entry.id}:${items.peek(entry.id) === undefined}:${items.entries().length}`);
+    });
+    const entryB = items.peek("b");
+    items.reconcile([item("c"), item("a")]);
+    expect(dropped).toEqual(["b:true:2"]);
+    items.reconcile([item("a"), item("c", "C")]);
+    items.reconcile([item("a"), item("c"), item("b")]);
+    expect(dropped).toEqual(["b:true:2"]);
+    expect(items.peek("b")).not.toBe(entryB);
+    items.reconcile([]);
+    expect(dropped).toEqual(["b:true:2", "a:true:0", "c:true:0", "b:true:0"]);
+  });
+
   test("tracks membership through get", () => {
     const items = createCollection([item("a")], "node");
     const watch = runs(() => items.get("b"));
