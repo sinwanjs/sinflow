@@ -45,6 +45,12 @@ describe("package.json", () => {
     expect(existsSync(resolve(ROOT, "src/style.css"))).toBe(true);
   });
 
+  test("the root clips instead of hiding overflow, so focusing a node cannot scroll the pane", async () => {
+    const css = await Bun.file(resolve(ROOT, "src/style.css")).text();
+    const root = css.slice(css.indexOf(".sinflow {"), css.indexOf("}", css.indexOf(".sinflow {")));
+    expect(root).toContain("overflow: hidden;\n  overflow: clip;");
+  });
+
   test("sinwan is a peer dependency, never bundled", () => {
     expect(manifest.peerDependencies.sinwan).toBe(">=2.7.3 <3.0.0");
   });

@@ -1,6 +1,6 @@
 {
   "name": "sinflow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A node-based visual flow editor for the Sinwan ecosystem, providing a comprehensive set of customizable, interactive, and production-ready tools for creating, connecting, and managing nodes and workflows within modern applications.",
   "author": "Mohammed Ben Cheikh",
   "license": "MIT",
@@ -67,7 +67,7 @@
     "bun-plugin-sinwan": "^2.0.1",
     "happy-dom": "^20.14.6",
     "sinwan": "^2.7.4",
-    "sinwan-compiler": "^2.0.4",
+    "sinwan-compiler": "^2.0.6",
     "typescript": "^5.9.3"
   }
 }

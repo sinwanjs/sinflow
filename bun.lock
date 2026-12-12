@@ -9,7 +9,7 @@
         "bun-plugin-sinwan": "^2.0.1",
         "happy-dom": "^20.14.6",
         "sinwan": "^2.7.4",
-        "sinwan-compiler": "^2.0.4",
+        "sinwan-compiler": "^2.0.6",
         "typescript": "^5.9.3",
       },
       "peerDependencies": {
@@ -86,7 +86,7 @@
 
     "sinwan": ["sinwan@2.7.4", "", { "dependencies": { "csstype": "^3.2.4" }, "peerDependencies": { "typescript": ">=5.0.0 <8.0.0" } }, "sha512-P0A2Z7ol50radKg+4FG+0ILoTN7ltyhnnxTiWxePnxtQQyt/3HulKmsy8tjLVPLwOntJ06rX8WaMcsbIbdePKw=="],
 
-    "sinwan-compiler": ["sinwan-compiler@2.0.4", "", { "dependencies": { "esrap": "^2.4.2", "oxc-parser": "^0.150.0" }, "peerDependencies": { "typescript": ">=5.0.0 <8.0.0" }, "bin": { "sinwan": "dist/bin.js" } }, "sha512-0Mk3O1u4mCvK0X0oXEgvTiEGXUEWM2ED+CpeiJbFep23ndoutebYUQc1WoJIZUqk0oqIKxCpHuXuzjJCF2Eesg=="],
+    "sinwan-compiler": ["sinwan-compiler@2.0.6", "", { "dependencies": { "esrap": "^2.4.2", "oxc-parser": "^0.150.0" }, "peerDependencies": { "typescript": ">=5.0.0 <8.0.0" }, "bin": { "sinwan": "dist/bin.js" } }, "sha512-foZOdNGvnkPirzDTzGNt/okH0drxQ56lQ54ziBvQE1olQ6autlPvbBN8WOK5rwdLtDof3orlmEg8mBm2A+q+hA=="],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

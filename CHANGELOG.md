@@ -2,6 +2,12 @@
 
 All notable changes to **sinflow** are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/) and sinflow adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — Focus No Longer Scrolls the Pane
+
+### Fixed
+
+- **Clicking or tabbing to a node near the pane's edge no longer breaks dragging, connecting and selecting.** The browser scrolled the `.sinflow` root (an `overflow: hidden` box is still a scroll container) to show the focused node; the viewport then sat off by that amount, so pointer positions mapped to the wrong flow coordinates and a dragged connection never reached its handle. The root now uses `overflow: clip` (with `hidden` as the fallback), which cannot scroll.
+
 ## [1.0.0] — The React Flow API for Sinwan
 
 First release: every item of React Flow's API (Sinwan names, one item not ported: `ProOptions`), accessible, themed and tested at 100%. 0.1.0 on npm is an older placeholder. Needs **sinwan >= 2.7.3** as a peer (the core entries do not import it). Client-side rendering only: a flow measures its pane, nodes and handles in the browser, so server-rendered markup would have no edges; render `SinFlow` on the client.
