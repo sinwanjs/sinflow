@@ -65,7 +65,7 @@
   "devDependencies": {
     "@types/bun": "latest",
     "bun-plugin-sinwan": "^2.2.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "sinwan": "^2.7.4",
     "sinwan-compiler": "^2.2.0",
     "typescript": "^5.9.3"
